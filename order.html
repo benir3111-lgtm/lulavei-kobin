@@ -95,6 +95,7 @@
       else orderForm(m.querySelector('#b'));
     }
     function orderForm(box) {
+      if (!info.grades.length) { box.innerHTML = `<div class="empty"><b>${bi('ההזמנות ייפתחו בקרוב', 'Orders open soon')}</b></div>`; return; }
       const last = (info.orders || []).find(o => o.status !== 'בוטלה' && o.lines?.length);
       const step = (k, g) => `<span class="step"><button type="button" data-d="-1" aria-label="${esc(g.name)}: פחות / less">−</button><input data-k="${k}" inputmode="numeric" dir="ltr" maxlength="5" placeholder="0" aria-label="${esc(g.name)} ${k === 'c' ? 'קרטונים / cartons' : 'יחידות / units'}"><button type="button" data-d="1" aria-label="${esc(g.name)}: עוד / more">+</button></span>`;
       box.innerHTML = `<form class="form" novalidate>

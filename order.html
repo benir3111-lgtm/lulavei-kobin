@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <style>
     :root { --accent: #176634; --on-accent: #fff; }
     .hero { background: #12502A; color: #fff; padding: 34px 20px 30px; text-align: center; border-bottom: 5px solid #EDCE46; }
@@ -21,87 +22,133 @@
     .f .oq input { text-align: center; padding: 6px; } h2 { font-size: 24px; } .btn { width: 100%; } .done { text-align: center; padding: 34px 20px; display: grid; gap: 12px; }
     form h2 .en { display: block; margin: 4px 0 0; font-size: 16px; direction: ltr; text-align: right; }
     .err { color: var(--c-red); font-weight: 700; } .trap { position: absolute; inset-inline-start: -9999px; }
+    form h2, .done h2, .hi { font-size: 24px; } .done h2 .en { display: block; margin: 4px 0 0; font-size: 16px; }
+    .hi { margin-bottom: 14px; } .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 22px; }
+    .tabs button { min-height: 52px; border: 1.5px solid var(--line); border-radius: 26px; background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; } .tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; } .tabs .en { display: block; margin: 0; color: inherit; }
+    .my { padding: 18px; margin-bottom: 12px; display: grid; gap: 8px; } .my header, .my li, .tot { display: flex; justify-content: space-between; gap: 12px; } .my header b { font-size: 19px; } .st { color: var(--accent); font-weight: 700; } .my ul { list-style: none; margin: 0; padding: 0; } .my li { padding: 7px 0; border-bottom: 1px solid var(--line); } .my .en { margin-inline-start: 6px; } .tot { font-size: 19px; font-weight: 700; }
+    .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; color: var(--muted); overflow-wrap: anywhere; } .who button { min-height: 44px; background: none; border: 0; font: inherit; text-decoration: underline; color: inherit; cursor: pointer; white-space: nowrap; }
   </style>
 </head>
 <body>
   <header class="hero"><h1>לולבי קובין</h1><p>הלולב שגדולי הדור מברכים עליו<i class="en" lang="en">The lulav blessed by the leaders of the generation</i></p></header>
   <main id="m" aria-live="polite"><p class="muted">טוען... / Loading...</p></main>
-  <script src="config.js"></script><script src="words.js"></script><script src="blueprint.js"></script>
+  <script src="config.js"></script><script src="words.js"></script>
   <script>
+  // האזור של הסוחר: כניסה עם מייל וטלפון, הזמנה חדשה וההזמנות שלו. השרת מחזיר רק את מה ששייך לו (kobin.sql)
   (function () {
     'use strict';
-    const CFG = window.APP_CONFIG || {}, LIVE = Boolean(CFG.supabaseUrl && CFG.supabaseKey), KEY = 'lazy-app:' + window.BLUEPRINT.id, EN = window.KOBIN_EN;
-    const m = document.getElementById('m'), token = new URLSearchParams(location.search).get('t') || '';
+    const CFG = window.APP_CONFIG, EN = window.KOBIN_EN, Q = new URLSearchParams(location.search);
+    const DEMO = Q.has('preview') && !/github\.io$/.test(location.hostname);
+    const m = document.getElementById('m'), KEY = 'lulavei-kobin-dealer';
+    const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(KEY + ':' + k) || ''; localStorage.setItem(KEY + ':' + k, v); } catch { return ''; } };
+    if (Q.get('t')) store('link', Q.get('t'));
+    const token = Q.get('t') || store('link');
+    const linkFailed = /error(_code)?=/.test(location.hash);
+    if (linkFailed) history.replaceState(null, '', location.pathname + location.search);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const bi = (he, en) => `${esc(he)}<i class="en" lang="en">${esc(en ?? EN[he] ?? '')}</i>`;
+    const bi = (he, en) => { const e = en ?? EN[he]; return esc(he) + (e ? `<i class="en" lang="en">${esc(e)}</i>` : ''); };
+    const two = (he, en) => `${esc(he)}<br><span lang="en" dir="ltr">${esc(en)}</span>`;
     const digits = s => String(s || '').replace(/\D/g, '');
-    const db = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-    async function rpc(name, body) {
-      const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(j && j.message);
-      return j;
-    }
-    // בלי ענן הטופס עובד מול הנתונים שבדפדפן הזה, לצורך הדגמה
-    const local = {
-      form() {
-        const d = db(); if (!d || !token) return null;
-        const c = (d.rows.customers || []).find(x => x.token === token);
-        if (!c && d.settings.formToken !== token) return null;
-        return { customer: c ? c.name : null, grades: (d.rows.grades || []).map(g => ({ id: g.id, name: g.name, pack: g.pack || null })) };
-      },
-      submit(o) {
-        const d = db(); let c = d.rows.customers.find(x => x.token === token);
-        const now = new Date().toISOString();
-        if (!c) c = d.rows.customers.find(x => digits(x.phone) === digits(o.phone));
-        if (!c) { c = { id: crypto.randomUUID(), name: o.name, phone: o.phone, city: o.city, kind: 'סוחר או חנות', currency: 'שקל', created_at: now }; d.rows.customers.unshift(c); }
-        const n = Math.max(100, ...d.rows.orders.map(x => +(String(x.number).match(/\d+/) || [0])[0])) + 1;
-        d.rows.orders.unshift({ id: crypto.randomUUID(), number: 'הזמנה ' + n, customer: c.id, currency: c.currency || 'שקל', status: 'חדשה', fromForm: true, ship: o.ship, delivery: o.delivery, packNote: '', notes: o.note, created_at: now,
-          lines: o.lines.map(l => ({ ...l, k: d.rows.grades.find(g => g.id === l.g)?.pack || '', p: '' })) });
-        delete c._sample;
-        localStorage.setItem(KEY, JSON.stringify(d));
-        return n;
-      }
-    };
+    const fmt = n => Number(n).toLocaleString('en-US');
+    const SIGN = { 'שקל': '₪', 'דולר': '$', 'אירו': '€', 'ליש״ט': '£' };
     const f = (id, he, en, attrs) => `<div class="f"><label for="${id}">${bi(he, en)}</label><input id="${id}" name="${id}" ${attrs}></div>`;
-    function draw(info) {
-      const today = new Date().toLocaleDateString('sv-SE');
-      m.innerHTML = `<form class="form" novalidate>
-        <h2>${info.customer ? `${esc(info.customer)}, מה להכין לך?` : 'מה להכין לך?'}<i class="en" lang="en">What can we prepare for you?</i></h2>
-        ${info.customer ? '' : f('name', 'שם או שם העסק *', 'Name or business *', 'maxlength="100" autocomplete="organization"') + f('phone', 'טלפון *', 'Phone *', 'type="tel" dir="ltr" maxlength="25" autocomplete="tel"') + f('city', 'עיר ומדינה', 'City, country', 'maxlength="100"')}
-        <div class="f"><span>${bi('כמות מכל רמה')}</span><div class="card"><div class="oq oq--h"><span></span><span>${bi('קרטונים')}</span><span>${bi('יחידות')}</span></div>
-          ${info.grades.map(g => `<div class="oq" data-g="${esc(g.id)}"><b>${bi(g.name)}${g.pack ? `<small>${esc(g.pack)} בקרטון / per carton</small>` : ''}</b><input data-k="c" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} קרטונים / cartons"><input data-k="u" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} יחידות / units"></div>`).join('')}</div></div>
-        ${f('ship', 'לאיזה תאריך', 'Needed by', `type="date" min="${today}"`)}
-        <div class="f"><span>${bi('איך מגיע')}</span><div class="pills">${['איסוף עצמי', 'הובלה בארץ', 'משלוח לחו״ל'].map(x => `<label><input type="radio" name="delivery" value="${x}"><span>${bi(x)}</span></label>`).join('')}</div></div>
-        <div class="f"><label for="note">${bi('הערות')}</label><textarea id="note" name="note" maxlength="500"></textarea></div>
-        <label class="trap" aria-hidden="true">אתר<input name="website" tabindex="-1" autocomplete="off"></label>
-        <p class="muted">הפרטים משמשים רק לטיפול בהזמנה. / Your details are used only to handle this order.</p>
-        <p class="err" role="alert"></p><button class="btn btn--primary" type="submit"><span>${bi('שליחת ההזמנה', 'Send order')}</span></button></form>`;
+    const phoneField = v => f('phone', 'מספר טלפון', 'Phone', `type="tel" inputmode="tel" dir="ltr" maxlength="25" autocomplete="tel" value="${esc(v)}"`);
+    let sb, info;
+    async function rpc(name, body) { const { data, error } = await sb.rpc(name, body); if (error) throw error; return data; }
+
+    // ---------- כניסה ----------
+    function login(note) {
+      m.innerHTML = `<form class="form" novalidate><h2>${bi('כניסה לסוחרים', 'Dealer sign in')}</h2>
+        ${f('email', 'מייל', 'Email', `type="email" dir="ltr" maxlength="150" autocomplete="email" value="${esc(store('email'))}"`)}${phoneField(store('phone'))}
+        <p class="muted">${two('בפעם הראשונה בכל מכשיר נשלח למייל קישור אישור. אחרי זה המכשיר זוכר אותך.', 'The first time on each device we email you a confirmation link. After that you stay signed in.')}</p>
+        <p class="err" role="alert">${note || ''}</p><button class="btn btn--primary" type="submit"><span>${bi('כניסה', 'Sign in')}</span></button></form>`;
       const form = m.querySelector('form'), err = form.querySelector('.err'), btn = form.querySelector('button');
       form.addEventListener('submit', async e => {
         e.preventDefault(); err.textContent = '';
-        const v = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
-        if (v('website')) return;
-        const int = x => Math.min(99999, parseInt(digits(x) || '0', 10));
-        const lines = [...form.querySelectorAll('[data-g]')].map(r => ({ g: r.dataset.g, c: int(r.querySelector('[data-k=c]').value), u: int(r.querySelector('[data-k=u]').value) })).filter(l => l.c || l.u);
-        const fail = t => { err.textContent = t; err.scrollIntoView({ block: 'center' }); };
-        if (!info.customer && (!v('name') || digits(v('phone')).length < 9)) return fail('צריך למלא שם וטלפון. / Please fill in name and phone.');
-        if (!lines.length) return fail('צריך למלא כמות לפחות ברמה אחת. / Please enter a quantity.');
-        if (v('ship') && new Date(v('ship') + 'T12:00').getDay() === 6) return fail('התאריך יוצא בשבת. / The date falls on Shabbat.');
-        const o = { lines, ship: v('ship'), delivery: form.querySelector('[name=delivery]:checked')?.value || '', note: v('note'), name: v('name'), phone: v('phone'), city: v('city') };
-        btn.disabled = true;
-        try {
-          const n = LIVE ? await rpc('kobin_submit', { p_token: token, p_order: o }) : local.submit(o);
-          m.innerHTML = `<section class="card done"><h2>ההזמנה התקבלה<i class="en" lang="en">Order received</i></h2><p>מספר ההזמנה / Order number: <b>${esc(n)}</b></p><p>נחזור אליך לאישור המחיר והתאריך.<br><span lang="en" dir="ltr">We will contact you to confirm price and date.</span></p></section>`;
-          scrollTo(0, 0);
-        } catch { btn.disabled = false; fail('ההזמנה לא נשלחה. בדקו את החיבור ונסו שוב. / Not sent, please try again.'); }
+        const email = form.email.value.trim().toLowerCase(), phone = form.phone.value.trim();
+        if (!/^\S+@\S+\.\S+$/.test(email)) return void (err.innerHTML = two('המייל לא נראה תקין.', 'Please check the email address.'));
+        if (digits(phone).length < 9) return void (err.innerHTML = two('צריך למלא מספר טלפון מלא.', 'Please enter a full phone number.'));
+        store('email', email); store('phone', phone); btn.disabled = true;
+        const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + (/^[0-9a-f]{24}$/.test(token) ? '?t=' + token : '') } });
+        btn.disabled = false;
+        if (error) return void (err.innerHTML = error.status === 429 || /rate|seconds/i.test(error.message) ? two('כבר נשלח קישור. חכו כמה דקות ונסו שוב.', 'A link was just sent. Please wait a few minutes.') : two('הקישור לא נשלח. נסו שוב עוד מעט.', 'The link was not sent. Please try again later.'));
+        m.innerHTML = `<section class="card done"><h2>${bi('בדקו את המייל', 'Check your email')}</h2><p>${two('שלחנו קישור כניסה אל', 'We sent a sign-in link to')}</p><p><b dir="ltr">${esc(email)}</b></p><p class="muted">${two('פותחים את הקישור במכשיר הזה. אם הוא לא הגיע, בודקים בספאם.', 'Open the link on this device. If it is missing, check spam.')}</p><button class="btn btn--ghost" type="button"><span>${bi('חזרה', 'Back')}</span></button></section>`;
+        m.querySelector('button').onclick = () => login();
       });
     }
+    function askPhone(wrong) {
+      m.innerHTML = `<form class="form" novalidate><h2>${bi('מה מספר הטלפון שלך?', 'What is your phone number?')}</h2>${phoneField('')}
+        <p class="err" role="alert">${wrong ? two('הטלפון לא תואם לפרטים שלנו. נסו שוב, או פנו ללולבי קובין.', 'This phone does not match our records. Try again or contact us.') : ''}</p>
+        <button class="btn btn--primary" type="submit"><span>${bi('המשך', 'Continue')}</span></button></form>${foot()}`;
+      m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const v = e.target.phone.value.trim(); if (digits(v).length < 9) return; store('phone', v); load(); });
+    }
+    const foot = () => `<p class="who"><span dir="ltr">${esc(info?.email || '')}</span><button type="button" data-out>${bi('יציאה', 'Sign out')}</button></p>`;
+    m.addEventListener('click', async e => {
+      if (e.target.closest('[data-out]')) { if (!DEMO) await sb.auth.signOut({ scope: 'local' }); store('phone', ''); login(); }
+      const tab = e.target.closest('[data-tab]'); if (tab) draw(tab.dataset.tab);
+    });
+
+    // ---------- האזור האישי ----------
+    function draw(tab) {
+      const list = info.orders || [];
+      m.innerHTML = `${info.customer ? `<h2 class="hi">${esc(info.customer)}</h2><div class="tabs">${[['new', 'הזמנה חדשה', 'New order'], ['mine', 'ההזמנות שלי', 'My orders']].map(([k, he, en]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${bi(he, en)}</button>`).join('')}</div>` : ''}<div id="b"></div>${foot()}`;
+      if (tab === 'mine') m.querySelector('#b').innerHTML = list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(o.status)}</span></header>
+        <ul>${(o.lines || []).map(l => `<li><span>${bi(l.name)}</span><span>${l.nopack ? `${fmt(l.c)} קרטונים${l.u ? ` + ${fmt(l.u)}` : ''}` : `${fmt(l.n)} לולבים`}</span></li>`).join('')}</ul>
+        ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.tracking ? `<p>${bi('מוביל ומספר מעקב')}: <b>${esc(o.tracking)}</b></p>` : ''}
+        ${o.total != null ? `<p class="tot"><span>${bi('סה״כ')}</span> <b dir="ltr">${SIGN[o.currency] || ''}${fmt(o.total)}</b></p>` : ''}</article>`).join('') || `<div class="empty"><b>${bi('עוד אין הזמנות', 'No orders yet')}</b></div>`;
+      else orderForm(m.querySelector('#b'));
+    }
+    function orderForm(box) {
+      box.innerHTML = `<form class="form" novalidate>
+        <h2>${bi('מה להכין לך?', 'What can we prepare for you?')}</h2>
+        ${info.customer ? '' : f('name', 'שם או שם העסק *', 'Name or business *', 'maxlength="100" autocomplete="organization"') + f('city', 'עיר ומדינה', 'City, country', 'maxlength="100"')}
+        <div class="f"><span>${bi('כמות מכל רמה')}</span><div class="card"><div class="oq oq--h"><span></span><span>${bi('קרטונים')}</span><span>${bi('יחידות')}</span></div>
+          ${info.grades.map(g => `<div class="oq" data-g="${esc(g.id)}"><b>${bi(g.name)}${g.pack ? `<small>${esc(g.pack)} בקרטון / per carton</small>` : ''}</b><input data-k="c" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} קרטונים / cartons"><input data-k="u" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} יחידות / units"></div>`).join('')}</div></div>
+        ${f('ship', 'לאיזה תאריך', 'Needed by', `type="date" min="${new Date().toLocaleDateString('sv-SE')}"`)}
+        <div class="f"><span>${bi('איך מגיע')}</span><div class="pills">${['איסוף עצמי', 'הובלה בארץ', 'משלוח לחו״ל'].map(x => `<label><input type="radio" name="delivery" value="${x}"><span>${bi(x)}</span></label>`).join('')}</div></div>
+        <div class="f"><label for="note">${bi('הערות')}</label><textarea id="note" name="note" maxlength="500"></textarea></div>
+        <p class="muted">${two('הפרטים משמשים רק לטיפול בהזמנה.', 'Your details are used only to handle this order.')}</p>
+        <p class="err" role="alert"></p><button class="btn btn--primary" type="submit"><span>${bi('שליחת ההזמנה', 'Send order')}</span></button></form>`;
+      const form = box.querySelector('form'), err = form.querySelector('.err'), btn = form.querySelector('button');
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); err.textContent = '';
+        const v = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
+        const int = x => Math.min(99999, parseInt(digits(x) || '0', 10));
+        const lines = [...form.querySelectorAll('[data-g]')].map(r => ({ g: r.dataset.g, c: int(r.querySelector('[data-k=c]').value), u: int(r.querySelector('[data-k=u]').value) })).filter(l => l.c || l.u);
+        const fail = (he, en) => { err.innerHTML = two(he, en); err.scrollIntoView({ block: 'center' }); };
+        if (!info.customer && !v('name')) return fail('צריך למלא שם.', 'Please fill in your name.');
+        if (!lines.length) return fail('צריך למלא כמות לפחות ברמה אחת.', 'Please enter a quantity.');
+        if (v('ship') && new Date(v('ship') + 'T12:00').getDay() === 6) return fail('התאריך יוצא בשבת.', 'The date falls on Shabbat.');
+        btn.disabled = true;
+        let n;
+        try { n = DEMO ? 108 : await rpc('kobin_submit', { p_token: token, p_phone: store('phone'), p_order: { lines, ship: v('ship'), delivery: form.querySelector('[name=delivery]:checked')?.value || '', note: v('note'), name: v('name'), city: v('city') } }); }
+        catch (x) { btn.disabled = false; return /too many/.test(x.message) ? fail('נשלחו הרבה הזמנות בשעה האחרונה. נסו מאוחר יותר.', 'Too many orders in the last hour. Try later.') : fail('ההזמנה לא נשלחה. בדקו את החיבור ונסו שוב.', 'Not sent, please try again.'); }
+        m.innerHTML = `<section class="card done"><h2>${bi('ההזמנה התקבלה', 'Order received')}</h2><p>מספר ההזמנה / Order number: <b>${esc(n)}</b></p><p>${two('העתק מסודר נשלח למייל שלך. נחזור אליך לאישור המחיר והתאריך.', 'A copy goes to your email. We will confirm price and date.')}</p><button class="btn btn--ghost" type="button"><span>${bi('ההזמנות שלי', 'My orders')}</span></button></section>`;
+        m.querySelector('button').onclick = () => load('mine');
+        scrollTo(0, 0);
+      });
+    }
+    async function load(tab = 'new') {
+      if (!DEMO) {
+        if (digits(store('phone')).length < 9) return askPhone();
+        try { info = await rpc('kobin_dealer', { p_token: token, p_phone: store('phone') }); }
+        catch { m.innerHTML = `<div class="empty"><b>${bi('אין חיבור', 'No connection')}</b>${two('רעננו את הדף ונסו שוב.', 'Please refresh and try again.')}</div>`; return; }
+      }
+      if (info.state === 'phone') return askPhone(true);
+      if (info.state === 'unknown' || info.state === 'other') { m.innerHTML = `<div class="empty"><b>${bi('המייל הזה עוד לא רשום אצלנו', 'This email is not registered yet')}</b>${two('בקשו מלולבי קובין קישור להזמנות, או היכנסו עם מייל אחר.', 'Ask Kobin Lulavim for an order link, or sign in with another email.')}</div>${foot()}`; return; }
+      draw(tab);
+    }
     (async () => {
-      let info = null;
-      try { info = LIVE ? await rpc('kobin_form', { p_token: token }) : local.form(); }
-      catch { m.innerHTML = '<div class="empty"><b>אין חיבור</b>רעננו את הדף ונסו שוב. / Please refresh and try again.</div>'; return; }
-      if (info) draw(info); else m.innerHTML = '<div class="empty"><b>הקישור לא פעיל</b>בקשו קישור חדש מלולבי קובין. / This link is not active.</div>';
+      if (DEMO) {
+        const G = ['לבן', 'ירוק', 'כסף 2', 'כסף', 'כתום', 'כשר', 'שחור'].map((name, i) => ({ id: 'g' + i, name, pack: 40 }));
+        info = { state: 'ok', email: 'dealer@example.com', customer: Q.get('preview') === 'reg' ? null : 'סוחר לדוגמה', grades: G, orders: [{ number: 'הזמנה 104', status: 'אושרה', ship: '2026-12-24', delivery: 'איסוף עצמי', currency: 'שקל', total: 14700, lines: [{ name: 'ירוק', n: 240 }, { name: 'כסף', n: 130 }] }, { number: 'הזמנה 103', status: 'חדשה', lines: [{ name: 'לבן', n: 80 }] }] };
+        return Q.get('preview') === 'login' ? login() : load(Q.get('preview') === 'mine' ? 'mine' : 'new');
+      }
+      try {
+        sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { storageKey: KEY } });
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) load(); else login(linkFailed ? two('הקישור כבר שומש או שפג תוקפו. בקשו קישור חדש.', 'This link was used or has expired. Request a new one.') : '');
+      } catch { m.innerHTML = `<div class="empty"><b>${bi('אין חיבור', 'No connection')}</b></div>`; }
     })();
   })();
   </script>

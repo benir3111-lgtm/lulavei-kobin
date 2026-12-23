@@ -836,7 +836,7 @@
       document.addEventListener('visibilitychange', () => refresh());
       window.addEventListener('hashchange', render);
     } catch (err) {
-      root.innerHTML = `<div class="login"><div class="card"><h1>לא הצלחנו להתחבר</h1><p class="muted">${esc(err.message || 'בדקו את החיבור לאינטרנט ונסו שוב.')}</p>${err.leave ? '<button class="btn btn--ghost" id="swap">כניסה עם מייל אחר</button>' : ''}</div></div>`;
+      root.innerHTML = `<div class="login"><div class="card"><h1>לא הצלחנו להתחבר</h1><p class="muted">${esc(err.message || 'בדקו את החיבור לאינטרנט ונסו שוב.')}</p>${err.leave ? '<a class="btn btn--primary" href="order.html"><span>אני סוחר, לאזור ההזמנות</span></a><button class="btn btn--ghost" id="swap">כניסה עם מייל אחר</button>' : ''}</div></div>`;
       const b = root.querySelector('#swap');
       if (b) b.onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
     }

@@ -91,6 +91,7 @@
       <dl class="card fields">${f('ship', o.ship && h.relDay(o.ship))}${f('delivery', o.delivery)}${f('tracking', o.tracking)}${f('packNote', o.packNote)}${f('notes', o.notes)}</dl>
       ${c.phone ? `<section class="card set"><h3>הודעות ללקוח</h3><p class="muted">ההודעה נפתחת מוכנה בוואטסאפ, ואתה שולח.</p>
         <div class="wa">${[['approved', 'ההזמנה אושרה'], ['shipped', 'ההזמנה יצאה']].concat(o.balance > 0 && counts(o) ? [['due', 'נשארה יתרה']] : []).map(([k, l]) => `<a class="btn btn--ghost btn--sm" href="${wa}?text=${encodeURIComponent(message(k, o, c))}" target="_blank" rel="noopener">${icon('chat')}<span>${l}</span></a>`).join('')}</div></section>` : ''}
+      ${h.live ? `<section class="card set"><h3>מייל לסוחר</h3><div data-mail="${esc(o.id)}" data-has="${c.email ? 1 : ''}"></div></section>` : ''}
       ${pays.length ? `<section class="section"><div class="section__head"><h2>תשלומים</h2></div><div class="list">${pays.map(p => h.itemHtml(h.table('payments'), p)).join('')}</div></section>` : ''}
       <div class="btn-row"><a class="btn btn--ghost" href="#/x/slip?o=${encodeURIComponent(o.id)}">${icon('file')}<span>דף אריזה להדפסה</span></a></div>
       <div class="btn-row"><button class="btn btn--danger" data-delete="orders" data-id="${esc(o.id)}">${icon('trash')}<span>מחיקה</span></button></div>`;
@@ -197,7 +198,12 @@
       if (!(r.amount > 0)) return 'הסכום צריך להיות גדול מאפס';
       if (!r.date) r.date = new Date().toLocaleDateString('sv-SE');
     }
-    if (t === 'customers' && !r.currency) r.currency = 'שקל';
+    if (t === 'customers') {
+      if (!r.currency) r.currency = 'שקל';
+      r.email = String(r.email || '').trim().toLowerCase(); // המייל והטלפון הם הכניסה של הסוחר, ולכן מייל שייך ללקוח אחד
+      const twin = r.email && rows('customers').find(c => c.id !== r.id && String(c.email || '').trim().toLowerCase() === r.email);
+      if (twin) return `המייל הזה כבר רשום אצל ${twin.name}`;
+    }
     if (t === 'intake') { if (!(r.qty > 0)) return 'הכמות צריכה להיות גדולה מאפס. להורדה בוחרים "פחת או תיקון"'; if (!r.date) r.date = new Date().toLocaleDateString('sv-SE'); }
     return '';
   };
@@ -297,16 +303,16 @@
   App.over['customers/extra'] = c => {
     const b = balances(c.id);
     return `<section class="card set"><h3>נשאר לתשלום</h3><p class="bal">${b.length ? b.map(([k, v]) => `<span class="ltr">${esc(money(Math.abs(v), k))}</span>${v < 0 ? ' זכות' : ''}`).join(' · ') : 'אין יתרה'}</p></section>
-      <section class="card set"><h3>קישור לסוחרים</h3><p class="muted">קישור אישי. ${esc(c.name)} פותח, ממלא כמויות ושולח, בלי כניסה ובלי מחירים.</p>
+      <section class="card set"><h3>קישור לסוחרים</h3><p class="muted">קישור אישי. ${esc(c.name)} נכנס עם המייל ועם הטלפון שכתוב בכרטיס הזה, מזמין ורואה רק את ההזמנות שלו. ${c.email ? `המייל שלו: <span class="ltr">${esc(c.email)}</span>` : 'עוד אין מייל בכרטיס. הוא יתמלא לבד בכניסה הראשונה מהקישור.'}</p>
       ${c.token ? `${local ? localNote : ''}<div class="wa"><a class="btn btn--ghost btn--sm" href="${linkOf(c.token)}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns(c.token, c)}</div>` : `<button class="btn btn--ghost" data-act="token" data-id="${esc(c.id)}"><span>יצירת קישור אישי</span></button>`}</section>`;
   };
   const localNote = '<p class="demo-note">הטופס עובד כרגע רק במחשב הזה. אפשר לשלוח אותו לסוחרים אחרי שהמערכת עולה לאינטרנט.</p>';
-  const shareBtns = (t, c) => { const text = c?.lang === 'אנגלית' ? `Hello, order your lulavim here:\n${linkOf(t)}\nKobin Lulavim` : `שלום, כאן מזמינים לולבים:\n${linkOf(t)}\nלולבי קובין`; return `<button class="btn btn--ghost btn--sm" data-act="copy" data-v="${esc(linkOf(t))}"><span>העתקה</span></button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/${c?.phone ? h.intl(c.phone) : ''}?text=${encodeURIComponent(text)}">${icon('chat')}<span>וואטסאפ</span></a>`; };
+  const shareBtns = (t, c) => { const text = c?.lang === 'אנגלית' ? `Hello, order your lulavim here. Sign in with your email and phone number:\n${linkOf(t)}\nKobin Lulavim` : `שלום, כאן מזמינים לולבים. נכנסים עם המייל ומספר הטלפון:\n${linkOf(t)}\nלולבי קובין`; return `<button class="btn btn--ghost btn--sm" data-act="copy" data-v="${esc(linkOf(t))}"><span>העתקה</span></button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/${c?.phone ? h.intl(c.phone) : ''}?text=${encodeURIComponent(text)}">${icon('chat')}<span>וואטסאפ</span></a>`; };
   App.view('links', () => {
     const t = h.settings.formToken;
-    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">לסוחר חדש. הוא כותב שם וטלפון, וההזמנה מחכה לאישור שלך.</p>
+    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">לסוחר חדש. הוא נכנס עם מייל וטלפון, וההזמנה מחכה לאישור שלך.</p>
       ${t ? `${local ? localNote : ''}<div class="wa"><a class="btn btn--primary btn--sm" href="${linkOf(t)}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns(t)}</div><button class="btn btn--ghost btn--sm" data-act="gtoken"><span>החלפת הקישור</span></button><p class="muted">אחרי החלפה, הקישור הישן מפסיק לעבוד.</p>` : '<button class="btn btn--primary" data-act="gtoken"><span>יצירת קישור</span></button>'}</section>
-      <section class="card set"><h3>קישור אישי</h3><p class="muted">לסוחר קבוע יוצרים קישור בתוך הכרטיס שלו, והוא לא צריך לכתוב פרטים.</p><a class="btn btn--ghost" href="#/t/customers"><span>לקוחות</span></a></section>`;
+      <section class="card set"><h3>קישור אישי</h3><p class="muted">לסוחר קבוע יוצרים קישור בתוך הכרטיס שלו, וכל ההזמנות נרשמות אצלו.</p><a class="btn btn--ghost" href="#/t/customers"><span>לקוחות</span></a></section>`;
   });
 
   // ---------- הגדרות: צוות ----------
@@ -321,7 +327,18 @@
     const { data, error } = await h.sb.from('members').select('email, role').eq('workspace_id', h.ws.id);
     box.innerHTML = error ? 'הצוות לא נטען' : data.map(m => `<div class="ln"><span><b class="ltr">${esc(m.email)}</b><small>${m.role === 'owner' ? 'בעלים' : 'עובד אריזה'}</small></span>${m.role === 'owner' ? '' : `<button class="btn btn--danger btn--sm" data-act="unteam" data-v="${esc(m.email)}">הסרה</button>`}</div>`).join('');
   }
-  if (h.live) new MutationObserver(drawTeam).observe(root, { childList: true });
+  if (h.live) new MutationObserver(() => { drawTeam(); drawMail(); }).observe(root, { childList: true });
+  // מה נשלח לסוחר במייל על ההזמנה הזו
+  async function drawMail(again) {
+    const box = root.querySelector(again ? '[data-mail]' : '[data-mail]:empty');
+    if (!box) return;
+    if (!box.dataset.has) { box.innerHTML = '<p class="muted">בכרטיס הלקוח אין מייל, ולכן לא נשלח אליו כלום.</p>'; return; }
+    box.innerHTML = '<p class="muted">בודק...</p>';
+    let list;
+    try { list = await h.rpc('kobin_mail_info', { p_order: box.dataset.mail, p_again: !!again }); } catch { box.innerHTML = '<p class="muted">מצב המיילים לא נטען.</p>'; return; }
+    const say = x => x.status === 'sent' ? 'נשלח' : x.status === 'error' ? (x.error === 'not configured' ? 'לא נשלח: תיבת המייל השולחת עוד לא חוברה' : 'לא נשלח. כדאי לבדוק את הכתובת ולשלוח שוב') : 'בדרך';
+    box.innerHTML = (list.map(x => `<div class="ln"><span><b>${x.kind === 'approved' ? 'ההזמנה אושרה' : 'ההזמנה התקבלה'}</b><small>${say(x)}${x.to ? ` · <span class="ltr">${esc(x.to)}</span>` : ''}</small></span></div>`).join('') || '<p class="muted">עוד לא נשלח מייל.</p>') + '<button class="btn btn--ghost btn--sm" data-act="mail"><span>שליחה עכשיו</span></button>';
+  }
   root.addEventListener('submit', async e => {
     if (!e.target.closest('[data-pw]')) return;
     e.preventDefault();
@@ -350,6 +367,7 @@
     const d = b.dataset;
     try {
       if (d.act === 'print') window.print();
+      if (d.act === 'mail') { b.disabled = true; await drawMail(true); h.toast('נכנס לשליחה'); setTimeout(() => { const x = root.querySelector('[data-mail]'); if (x) { x.innerHTML = ''; drawMail(); } }, 6000); }
       if (d.act === 'next') { b.disabled = true; await packUpdate(d.id, d.v); h.toast(`עודכן: ${d.v}`); }
       if (d.act === 'token') { await h.save('customers', { ...byId('customers', d.id), token: newToken() }); h.render(); }
       if (d.act === 'gtoken') { await h.saveSettings({ formToken: newToken() }); h.render(); }

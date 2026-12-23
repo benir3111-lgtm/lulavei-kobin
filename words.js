@@ -2,7 +2,7 @@
 window.KOBIN_EN = {
   'לולבי קובין · הזמנות': 'Kobin Lulavim · Orders', 'הלולב שגדולי הדור מברכים עליו': 'The lulav blessed by the leaders of the generation',
   'בית': 'Home', 'הזמנות': 'Orders', 'אריזה': 'Packing', 'מלאי': 'Stock', 'לקוחות': 'Customers', 'חובות': 'Balances', 'עוד': 'More', 'הגדרות': 'Settings',
-  'תשלומים': 'Payments', 'כניסת סחורה': 'Stock in', 'רמות ומלאי': 'Grades', 'קישור לסוחרים': 'Dealer link',
+  'תשלומים': 'Payments', 'כניסת סחורה': 'Stock in', 'רמות ומלאי': 'Grades', 'קישור לסוחרים': 'Order link',
   'הזמנה': 'Order', 'לקוח': 'Customer', 'תשלום': 'Payment', 'רמה': 'Grade',
   'הזמנה חדשה': 'New order', 'לקוח חדש': 'New customer', 'תשלום חדש': 'New payment', 'רמה חדשה': 'New grade', 'כניסת סחורה חדשה': 'New stock in',
   'עריכת הזמנה': 'Edit order', 'עריכת לקוח': 'Edit customer', 'עריכת תשלום': 'Edit payment', 'עריכת רמה': 'Edit grade', 'עריכת כניסת סחורה': 'Edit stock in',

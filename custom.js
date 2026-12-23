@@ -298,21 +298,20 @@
 
   // ---------- כרטיס לקוח וקישורים לסוחרים ----------
   const newToken = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
-  const linkOf = t => `${location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '')}order.html?t=${t}`;
+  const linkOf = t => `${location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '')}order.html${t ? '?t=' + t : ''}`;
   const local = !h.live;
   App.over['customers/extra'] = c => {
     const b = balances(c.id);
     return `<section class="card set"><h3>נשאר לתשלום</h3><p class="bal">${b.length ? b.map(([k, v]) => `<span class="ltr">${esc(money(Math.abs(v), k))}</span>${v < 0 ? ' זכות' : ''}`).join(' · ') : 'אין יתרה'}</p></section>
-      <section class="card set"><h3>קישור לסוחרים</h3><p class="muted">קישור אישי. ${esc(c.name)} נכנס עם המייל ועם הטלפון שכתוב בכרטיס הזה, מזמין ורואה רק את ההזמנות שלו. ${c.email ? `המייל שלו: <span class="ltr">${esc(c.email)}</span>` : 'עוד אין מייל בכרטיס. הוא יתמלא לבד בכניסה הראשונה מהקישור.'}</p>
+      <section class="card set"><h3>קישור לסוחרים</h3><p class="muted">${esc(c.name)} כותב את המייל והטלפון שבכרטיס הזה, ומזמין. הוא רואה רק את ההזמנות שלו, בלי מחירים. ${c.email ? `המייל שלו: <span class="ltr">${esc(c.email)}</span>` : 'עוד אין מייל בכרטיס. הוא יתמלא לבד בכניסה הראשונה מהקישור.'}</p>
       ${c.token ? `${local ? localNote : ''}<div class="wa"><a class="btn btn--ghost btn--sm" href="${linkOf(c.token)}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns(c.token, c)}</div>` : `<button class="btn btn--ghost" data-act="token" data-id="${esc(c.id)}"><span>יצירת קישור אישי</span></button>`}</section>`;
   };
   const localNote = '<p class="demo-note">הטופס עובד כרגע רק במחשב הזה. אפשר לשלוח אותו לסוחרים אחרי שהמערכת עולה לאינטרנט.</p>';
   const shareBtns = (t, c) => { const text = c?.lang === 'אנגלית' ? `Hello, order your lulavim here. Sign in with your email and phone number:\n${linkOf(t)}\nKobin Lulavim` : `שלום, כאן מזמינים לולבים. נכנסים עם המייל ומספר הטלפון:\n${linkOf(t)}\nלולבי קובין`; return `<button class="btn btn--ghost btn--sm" data-act="copy" data-v="${esc(linkOf(t))}"><span>העתקה</span></button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/${c?.phone ? h.intl(c.phone) : ''}?text=${encodeURIComponent(text)}">${icon('chat')}<span>וואטסאפ</span></a>`; };
   App.view('links', () => {
-    const t = h.settings.formToken;
-    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">לסוחר חדש. הוא נכנס עם מייל וטלפון, וההזמנה מחכה לאישור שלך.</p>
-      ${t ? `${local ? localNote : ''}<div class="wa"><a class="btn btn--primary btn--sm" href="${linkOf(t)}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns(t)}</div><button class="btn btn--ghost btn--sm" data-act="gtoken"><span>החלפת הקישור</span></button><p class="muted">אחרי החלפה, הקישור הישן מפסיק לעבוד.</p>` : '<button class="btn btn--primary" data-act="gtoken"><span>יצירת קישור</span></button>'}</section>
-      <section class="card set"><h3>קישור אישי</h3><p class="muted">לסוחר קבוע יוצרים קישור בתוך הכרטיס שלו, וכל ההזמנות נרשמות אצלו.</p><a class="btn btn--ghost" href="#/t/customers"><span>לקוחות</span></a></section>`;
+    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">פתוח לכל אחד. נכנסים עם מייל וטלפון ומזמינים. כל הזמנה מחכה לאישור שלך, ועד אז היא לא נחשבת במלאי ובחובות.</p>
+      <div class="wa"><a class="btn btn--primary btn--sm" href="${linkOf('')}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns('')}</div></section>
+      <section class="card set"><h3>קישור אישי</h3><p class="muted">רק ללקוח שכבר רשום אצלך בלי מייל. יוצרים את הקישור בתוך הכרטיס שלו, וההזמנות נרשמות אצלו.</p><a class="btn btn--ghost" href="#/t/customers"><span>לקוחות</span></a></section>`;
   });
 
   // ---------- הגדרות: צוות ----------
@@ -370,7 +369,6 @@
       if (d.act === 'mail') { b.disabled = true; await drawMail(true); h.toast('נכנס לשליחה'); setTimeout(() => { const x = root.querySelector('[data-mail]'); if (x) { x.innerHTML = ''; drawMail(); } }, 6000); }
       if (d.act === 'next') { b.disabled = true; await packUpdate(d.id, d.v); h.toast(`עודכן: ${d.v}`); }
       if (d.act === 'token') { await h.save('customers', { ...byId('customers', d.id), token: newToken() }); h.render(); }
-      if (d.act === 'gtoken') { await h.saveSettings({ formToken: newToken() }); h.render(); }
       if (d.act === 'copy') { await navigator.clipboard.writeText(d.v); h.toast('הקישור הועתק'); }
       if (d.act === 'packer') { sessionStorage.setItem('kobin-role', 'packer'); location.hash = ''; location.reload(); }
       if (d.act === 'leave') { if (h.live) await h.sb.auth.signOut({ scope: 'local' }); sessionStorage.removeItem('kobin-role'); location.reload(); }

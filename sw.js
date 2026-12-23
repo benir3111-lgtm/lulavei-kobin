@@ -1,6 +1,6 @@
 // שומר את קבצי המערכת בטלפון, כדי שהיא תיפתח מהר גם עם קליטה חלשה.
 // הנתונים עצמם תמיד מגיעים מהענן.
-const CACHE = 'lulavei-kobin-v7';
+const CACHE = 'lulavei-kobin-v8';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'blueprint.js', 'config.js', 'custom.js', 'words.js', 'order.html', 'icon-180.png', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {

@@ -705,7 +705,7 @@
     // כניסה עם סיסמה (נשארים מחוברים גם באפליקציה שבמסך הבית). קישור במייל רק בפעם הראשונה או כששוכחים
     const lastEmail = localStorage.getItem(STORE_KEY + ':email') || '';
     root.innerHTML = `<div class="login"><form class="card" data-login>
-      <h1>${esc(BP.name)}</h1><p class="muted">נכנסים פעם אחת, והמערכת זוכרת אותך.</p>
+      <h1>${esc(BP.name)}</h1><p class="muted">כניסה לבעלים ולעובדים. נכנסים פעם אחת, והמערכת זוכרת אותך.</p>
       <div class="f"><label for="l-email">המייל שלך</label><input id="l-email" type="email" required dir="ltr" autocomplete="username" value="${esc(lastEmail)}"></div>
       <div class="f"><label for="l-pass">סיסמה</label><input id="l-pass" type="password" dir="ltr" autocomplete="current-password" minlength="6"></div>
       <button class="btn btn--primary" type="submit">כניסה</button>
@@ -723,14 +723,15 @@
       note.textContent = 'נכנס...';
       localStorage.setItem(STORE_KEY + ':email', email());
       const { error } = await sb.auth.signInWithPassword({ email: email(), password: pass });
-      note.textContent = error ? 'המייל או הסיסמה לא נכונים. אם עוד לא קבעת סיסמה, לחץ למטה לקבל קישור.' : '';
+      note.textContent = error ? 'הסיסמה לא נכונה. לא נורא: לחץ על הכפתור הירוק למטה, ותיכנס עם קישור מהמייל בלי סיסמה.' : '';
+      if (error) { root.querySelector('[data-magic]').className = 'btn btn--primary'; form.querySelector('[type=submit]').className = 'btn btn--ghost'; }
     });
     root.querySelector('[data-magic]').addEventListener('click', async () => {
       if (!email()) { note.textContent = 'כתוב קודם את המייל שלך.'; return; }
       localStorage.setItem(STORE_KEY + ':email', email());
       note.textContent = 'שולח...';
       const { error } = await sb.auth.signInWithOtp({ email: email(), options: { emailRedirectTo: location.href.split('#')[0] } });
-      note.textContent = !error ? 'שלחנו קישור. לחץ על הקישור החדש ביותר במייל. מיד אחרי הכניסה תקבע סיסמה, ומאז תיכנס איתה.'
+      note.textContent = !error ? 'שלחנו קישור. פתח את המייל האחרון שהגיע (לא מייל קודם) ולחץ על הקישור פעם אחת. מיד אחרי הכניסה תקבע סיסמה, ומאז תיכנס איתה.'
         : (error.status === 429 || /rate|limit|seconds/i.test(error.message || '')) ? 'כבר נשלחו כמה קישורים בשעה האחרונה. נסה שוב בעוד כחצי שעה, או חפש במייל קישור שעוד לא לחצת עליו.'
         : 'לא הצלחנו לשלוח. בדוק את המייל ונסה שוב.';
     });

@@ -336,7 +336,7 @@
     box.innerHTML = '<p class="muted">בודק...</p>';
     let list;
     try { list = await h.rpc('kobin_mail_info', { p_order: box.dataset.mail, p_again: !!again }); } catch { box.innerHTML = '<p class="muted">מצב המיילים לא נטען.</p>'; return; }
-    const say = x => x.status === 'sent' ? 'נשלח' : x.status === 'error' ? (x.error === 'not configured' ? 'לא נשלח: תיבת המייל השולחת עוד לא חוברה' : 'לא נשלח. כדאי לבדוק את הכתובת ולשלוח שוב') : 'בדרך';
+    const say = x => x.status === 'sent' ? 'נשלח' : x.status === 'error' ? (x.error === 'not configured' ? 'לא נשלח: תיבת המייל השולחת עוד לא חוברה' : 'לא נשלח. כדאי לבדוק את הכתובת ולשלוח שוב') : Date.now() - new Date(x.at) > 120000 ? 'לא נשלח: השירות לא ענה. אפשר לשלוח שוב' : 'בדרך';
     box.innerHTML = (list.map(x => `<div class="ln"><span><b>${x.kind === 'approved' ? 'ההזמנה אושרה' : 'ההזמנה התקבלה'}</b><small>${say(x)}${x.to ? ` · <span class="ltr">${esc(x.to)}</span>` : ''}</small></span></div>`).join('') || '<p class="muted">עוד לא נשלח מייל.</p>') + '<button class="btn btn--ghost btn--sm" data-act="mail"><span>שליחה עכשיו</span></button>';
   }
   root.addEventListener('submit', async e => {

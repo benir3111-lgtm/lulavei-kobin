@@ -1,0 +1,27 @@
+// שתי שפות יחד: ליד כל מילה בעברית מופיעה האנגלית שלה. מוסיפים כאן מילה, והיא מופיעה בכל המסכים.
+window.KOBIN_EN = {
+  'לולבי קובין · הזמנות': 'Kobin Lulavim · Orders', 'הלולב שגדולי הדור מברכים עליו': 'The lulav blessed by the leaders of the generation',
+  'בית': 'Home', 'הזמנות': 'Orders', 'אריזה': 'Packing', 'מלאי': 'Stock', 'לקוחות': 'Customers', 'חובות': 'Balances', 'עוד': 'More', 'הגדרות': 'Settings',
+  'תשלומים': 'Payments', 'כניסת סחורה': 'Stock in', 'רמות ומלאי': 'Grades', 'קישור לסוחרים': 'Dealer link',
+  'הזמנה': 'Order', 'לקוח': 'Customer', 'תשלום': 'Payment', 'רמה': 'Grade',
+  'הזמנה חדשה': 'New order', 'לקוח חדש': 'New customer', 'תשלום חדש': 'New payment', 'רמה חדשה': 'New grade', 'כניסת סחורה חדשה': 'New stock in',
+  'עריכת הזמנה': 'Edit order', 'עריכת לקוח': 'Edit customer', 'עריכת תשלום': 'Edit payment', 'עריכת רמה': 'Edit grade', 'עריכת כניסת סחורה': 'Edit stock in',
+  'נשאר לגבות': 'To collect', 'הזמנות חדשות': 'New orders', 'באריזה עכשיו': 'Being packed', 'יוצאות השבוע': 'Shipping this week',
+  'מחכות לאישור': 'Waiting for approval', 'בימים הקרובים': 'Coming days', 'הכל': 'All', 'רשימה': 'List', 'לוח': 'Board', 'המלאי עומד להיגמר': 'Low stock',
+  'חדשה': 'New', 'אושרה': 'Approved', 'באריזה': 'Packing', 'מוכנה': 'Ready', 'נשלחה': 'Shipped', 'נמסרה': 'Delivered', 'בוטלה': 'Cancelled',
+  'לבן': 'White', 'ירוק': 'Green', 'כסף 2': 'Silver 2', 'כסף': 'Silver', 'כתום': 'Orange', 'כשר': 'Kosher', 'שחור': 'Black',
+  'שם': 'Name', 'סוג לקוח': 'Type', 'איש קשר': 'Contact', 'טלפון': 'Phone', 'מייל': 'Email', 'עיר ומדינה': 'City, country', 'כתובת למשלוח': 'Shipping address', 'מטבע': 'Currency', 'שפת ההודעות': 'Message language', 'הערות': 'Notes',
+  'סוחר או חנות': 'Dealer / shop', 'ישיבה או ארגון': 'Yeshiva / organization', 'חו״ל': 'Abroad', 'שקל': 'ILS', 'דולר': 'USD', 'אירו': 'EUR', 'ליש״ט': 'GBP', 'עברית': 'Hebrew', 'אנגלית': 'English',
+  'תאריך יציאה': 'Ship date', 'איך מגיע': 'Delivery', 'מוביל ומספר מעקב': 'Carrier & tracking', 'סכום ההזמנה': 'Order total', 'נשאר לתשלום': 'Balance due', 'הערה לאריזה': 'Packing note', 'הערה פנימית': 'Internal note',
+  'איסוף עצמי': 'Pickup', 'הובלה בארץ': 'Delivery in Israel', 'משלוח לחו״ל': 'Shipping abroad',
+  'שם הרמה': 'Grade name', 'לולבים בקרטון': 'Per carton', 'מחיר בסיס ללולב': 'Base price each', 'להתריע כשנשארו פחות מ': 'Alert below', 'תיאור': 'Description',
+  'סוג': 'Type', 'כמה לולבים': 'Quantity', 'תאריך': 'Date', 'מאיפה הגיע': 'Source', 'כניסה': 'In', 'פחת או תיקון': 'Loss / correction',
+  'סכום, במטבע של הלקוח': 'Amount, customer currency', 'איך שולם': 'Method', 'אם שולם במטבע אחר: כמה ואיזה': 'If paid in another currency', 'צילום אסמכתא': 'Receipt photo',
+  'מזומן': 'Cash', 'העברה': 'Transfer', 'צ׳ק': 'Check', 'ביט': 'Bit', 'אשראי': 'Card',
+  'חיוג': 'Call', 'וואטסאפ': 'WhatsApp', 'עריכה': 'Edit', 'שמירה': 'Save', 'ביטול': 'Cancel', 'מחיקה': 'Delete',
+  'כמות מכל רמה': 'Quantity per grade', 'קרטונים': 'Cartons', 'יחידות': 'Units', 'מחיר ללולב': 'Price each', 'סה״כ': 'Total', 'שולם': 'Paid',
+  'הודעות ללקוח': 'Messages', 'ההזמנה אושרה': 'Order approved', 'ההזמנה יצאה': 'Order shipped', 'נשארה יתרה': 'Balance reminder', 'דף אריזה להדפסה': 'Print packing slip', 'הדפסה': 'Print',
+  'נכנס': 'In', 'שמור להזמנות': 'Reserved', 'יצא': 'Out', 'פנוי למכירה': 'Available', 'בהזמנות חדשות': 'In new orders',
+  'התחלת אריזה': 'Start packing', 'הכל ארוז': 'All packed', 'ההזמנה נשלחה': 'Mark shipped',
+  'העסק': 'Business', 'סגנון': 'Style', 'ייצוא לאקסל': 'Export to Excel', 'נתונים': 'Data', 'צוות': 'Team', 'להוספה למסך הבית': 'Add to home screen'
+};

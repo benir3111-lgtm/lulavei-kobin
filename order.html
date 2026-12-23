@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>הזמנת לולבים · לולבי קובין | Order lulavim</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    :root { --accent: #176634; --on-accent: #fff; }
+    .hero { background: #12502A; color: #fff; padding: 34px 20px 30px; text-align: center; border-bottom: 5px solid #EDCE46; }
+    .hero h1 { font-size: 36px; } .hero p { font-size: 18px; margin-top: 6px; } .hero .en { display: block; margin: 4px 0 0; font-size: 15px; opacity: .85; }
+    main { max-width: 560px; margin: 0 auto; padding: 22px 16px 60px; }
+    .oq { display: grid; grid-template-columns: 1fr 88px 88px; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    .oq:last-child { border: 0; } .oq b .en, .oq--h .en, .f > label .en, .f > span .en { margin-inline-start: 6px; } .oq b { font-size: 18px; } .oq b .en, .oq--h .en { display: block; margin: 0; }
+    .oq small { display: block; font-weight: 500; color: var(--muted); } .oq--h { font-size: 13.5px; font-weight: 700; color: var(--muted); text-align: center; }
+    .f .oq input { text-align: center; padding: 6px; } h2 { font-size: 24px; } .btn { width: 100%; } .done { text-align: center; padding: 34px 20px; display: grid; gap: 12px; }
+    form h2 .en { display: block; margin: 4px 0 0; font-size: 16px; direction: ltr; text-align: right; }
+    .err { color: var(--c-red); font-weight: 700; } .trap { position: absolute; inset-inline-start: -9999px; }
+  </style>
+</head>
+<body>
+  <header class="hero"><h1>לולבי קובין</h1><p>הלולב שגדולי הדור מברכים עליו<i class="en" lang="en">The lulav blessed by the leaders of the generation</i></p></header>
+  <main id="m" aria-live="polite"><p class="muted">טוען... / Loading...</p></main>
+  <script src="config.js"></script><script src="words.js"></script><script src="blueprint.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const CFG = window.APP_CONFIG || {}, LIVE = Boolean(CFG.supabaseUrl && CFG.supabaseKey), KEY = 'lazy-app:' + window.BLUEPRINT.id, EN = window.KOBIN_EN;
+    const m = document.getElementById('m'), token = new URLSearchParams(location.search).get('t') || '';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const bi = (he, en) => `${esc(he)}<i class="en" lang="en">${esc(en ?? EN[he] ?? '')}</i>`;
+    const digits = s => String(s || '').replace(/\D/g, '');
+    const db = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+    async function rpc(name, body) {
+      const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(j && j.message);
+      return j;
+    }
+    // בלי ענן הטופס עובד מול הנתונים שבדפדפן הזה, לצורך הדגמה
+    const local = {
+      form() {
+        const d = db(); if (!d || !token) return null;
+        const c = (d.rows.customers || []).find(x => x.token === token);
+        if (!c && d.settings.formToken !== token) return null;
+        return { customer: c ? c.name : null, grades: (d.rows.grades || []).map(g => ({ id: g.id, name: g.name, pack: g.pack || null })) };
+      },
+      submit(o) {
+        const d = db(); let c = d.rows.customers.find(x => x.token === token);
+        const now = new Date().toISOString();
+        if (!c) c = d.rows.customers.find(x => digits(x.phone) === digits(o.phone));
+        if (!c) { c = { id: crypto.randomUUID(), name: o.name, phone: o.phone, city: o.city, kind: 'סוחר או חנות', currency: 'שקל', created_at: now }; d.rows.customers.unshift(c); }
+        const n = Math.max(100, ...d.rows.orders.map(x => +(String(x.number).match(/\d+/) || [0])[0])) + 1;
+        d.rows.orders.unshift({ id: crypto.randomUUID(), number: 'הזמנה ' + n, customer: c.id, currency: c.currency || 'שקל', status: 'חדשה', fromForm: true, ship: o.ship, delivery: o.delivery, packNote: '', notes: o.note, created_at: now,
+          lines: o.lines.map(l => ({ ...l, k: d.rows.grades.find(g => g.id === l.g)?.pack || '', p: '' })) });
+        delete c._sample;
+        localStorage.setItem(KEY, JSON.stringify(d));
+        return n;
+      }
+    };
+    const f = (id, he, en, attrs) => `<div class="f"><label for="${id}">${bi(he, en)}</label><input id="${id}" name="${id}" ${attrs}></div>`;
+    function draw(info) {
+      const today = new Date().toLocaleDateString('sv-SE');
+      m.innerHTML = `<form class="form" novalidate>
+        <h2>${info.customer ? `${esc(info.customer)}, מה להכין לך?` : 'מה להכין לך?'}<i class="en" lang="en">What can we prepare for you?</i></h2>
+        ${info.customer ? '' : f('name', 'שם או שם העסק *', 'Name or business *', 'maxlength="100" autocomplete="organization"') + f('phone', 'טלפון *', 'Phone *', 'type="tel" dir="ltr" maxlength="25" autocomplete="tel"') + f('city', 'עיר ומדינה', 'City, country', 'maxlength="100"')}
+        <div class="f"><span>${bi('כמות מכל רמה')}</span><div class="card"><div class="oq oq--h"><span></span><span>${bi('קרטונים')}</span><span>${bi('יחידות')}</span></div>
+          ${info.grades.map(g => `<div class="oq" data-g="${esc(g.id)}"><b>${bi(g.name)}${g.pack ? `<small>${esc(g.pack)} בקרטון / per carton</small>` : ''}</b><input data-k="c" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} קרטונים / cartons"><input data-k="u" inputmode="numeric" dir="ltr" maxlength="5" aria-label="${esc(g.name)} יחידות / units"></div>`).join('')}</div></div>
+        ${f('ship', 'לאיזה תאריך', 'Needed by', `type="date" min="${today}"`)}
+        <div class="f"><span>${bi('איך מגיע')}</span><div class="pills">${['איסוף עצמי', 'הובלה בארץ', 'משלוח לחו״ל'].map(x => `<label><input type="radio" name="delivery" value="${x}"><span>${bi(x)}</span></label>`).join('')}</div></div>
+        <div class="f"><label for="note">${bi('הערות')}</label><textarea id="note" name="note" maxlength="500"></textarea></div>
+        <label class="trap" aria-hidden="true">אתר<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="muted">הפרטים משמשים רק לטיפול בהזמנה. / Your details are used only to handle this order.</p>
+        <p class="err" role="alert"></p><button class="btn btn--primary" type="submit"><span>${bi('שליחת ההזמנה', 'Send order')}</span></button></form>`;
+      const form = m.querySelector('form'), err = form.querySelector('.err'), btn = form.querySelector('button');
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); err.textContent = '';
+        const v = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
+        if (v('website')) return;
+        const int = x => Math.min(99999, parseInt(digits(x) || '0', 10));
+        const lines = [...form.querySelectorAll('[data-g]')].map(r => ({ g: r.dataset.g, c: int(r.querySelector('[data-k=c]').value), u: int(r.querySelector('[data-k=u]').value) })).filter(l => l.c || l.u);
+        const fail = t => { err.textContent = t; err.scrollIntoView({ block: 'center' }); };
+        if (!info.customer && (!v('name') || digits(v('phone')).length < 9)) return fail('צריך למלא שם וטלפון. / Please fill in name and phone.');
+        if (!lines.length) return fail('צריך למלא כמות לפחות ברמה אחת. / Please enter a quantity.');
+        if (v('ship') && new Date(v('ship') + 'T12:00').getDay() === 6) return fail('התאריך יוצא בשבת. / The date falls on Shabbat.');
+        const o = { lines, ship: v('ship'), delivery: form.querySelector('[name=delivery]:checked')?.value || '', note: v('note'), name: v('name'), phone: v('phone'), city: v('city') };
+        btn.disabled = true;
+        try {
+          const n = LIVE ? await rpc('kobin_submit', { p_token: token, p_order: o }) : local.submit(o);
+          m.innerHTML = `<section class="card done"><h2>ההזמנה התקבלה<i class="en" lang="en">Order received</i></h2><p>מספר ההזמנה / Order number: <b>${esc(n)}</b></p><p>נחזור אליך לאישור המחיר והתאריך.<br><span lang="en" dir="ltr">We will contact you to confirm price and date.</span></p></section>`;
+          scrollTo(0, 0);
+        } catch { btn.disabled = false; fail('ההזמנה לא נשלחה. בדקו את החיבור ונסו שוב. / Not sent, please try again.'); }
+      });
+    }
+    (async () => {
+      let info = null;
+      try { info = LIVE ? await rpc('kobin_form', { p_token: token }) : local.form(); }
+      catch { m.innerHTML = '<div class="empty"><b>אין חיבור</b>רעננו את הדף ונסו שוב. / Please refresh and try again.</div>'; return; }
+      if (info) draw(info); else m.innerHTML = '<div class="empty"><b>הקישור לא פעיל</b>בקשו קישור חדש מלולבי קובין. / This link is not active.</div>';
+    })();
+  })();
+  </script>
+</body>
+</html>

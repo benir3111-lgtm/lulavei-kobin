@@ -55,7 +55,7 @@
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
   App.linesText = ls => (ls || []).map(l => `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
-  App.kit = { stock, unitsOf, gradeName, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
+  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, gradeName, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------
@@ -106,12 +106,12 @@
     const sign = eng ? 'Kobin Lulavim' : 'לולבי קובין\nהלולב שגדולי הדור מברכים עליו';
     const total = noPrice(o).length ? '' : (eng ? `Total: ${money(o.total, o.currency)}` : `סה״כ: ${money(o.total, o.currency)}`);
     const T = eng ? {
-      approved: [`Hello ${who},`, `Order ${n} is approved:`, ls, total, date && `Ship date: ${date}`],
-      shipped: [`Hello ${who},`, `Order ${n} is on its way${{ 'אונייה': ' by sea', 'מטוס': ' by air' }[o.shipBy] || ''}.`, ls, o.tracking && `Tracking: ${o.tracking}`, `When it arrives, please confirm here:\n${linkOf('')}`],
+      approved: [`Hello ${who},`, `Order ${n} is approved:`, ls, total, date && `Ship date: ${date}`, `Track your order any time:\n${linkOf('')}#mine`],
+      shipped: [`Hello ${who},`, `Order ${n} is on its way${{ 'אונייה': ' by sea', 'מטוס': ' by air' }[o.shipBy] || ''}.`, ls, o.tracking && `Tracking: ${o.tracking}`, `When it arrives, please confirm here:\n${linkOf('')}#mine`],
       due: [`Hello ${who},`, `A friendly reminder: the balance on order ${n} is ${money(o.balance, o.currency)}. Thank you.`]
     } : {
-      approved: [`שלום ${who},`, `הזמנה ${n} אושרה:`, ls, total, date && `תאריך יציאה: ${date}`],
-      shipped: [`שלום ${who},`, `הזמנה ${n} יצאה לדרך.`, ls, o.shipBy && `יצא עם: ${o.shipBy}`, o.tracking && `מוביל ומעקב: ${o.tracking}`, `כשזה מגיע, מאשרים כאן:\n${linkOf('')}`],
+      approved: [`שלום ${who},`, `הזמנה ${n} אושרה:`, ls, total, date && `תאריך יציאה: ${date}`, `איפה ההזמנה עומדת, בכל רגע:\n${linkOf('')}#mine`],
+      shipped: [`שלום ${who},`, `הזמנה ${n} יצאה לדרך.`, ls, o.shipBy && `יצא עם: ${o.shipBy}`, o.tracking && `מוביל ומעקב: ${o.tracking}`, `כשזה מגיע, מאשרים כאן:\n${linkOf('')}#mine`],
       due: [`שלום ${who},`, `תזכורת קטנה: בהזמנה ${n} נשארו לתשלום ${money(o.balance, o.currency)}. תודה רבה.`]
     };
     return T[kind].concat(sign).filter(Boolean).join('\n');

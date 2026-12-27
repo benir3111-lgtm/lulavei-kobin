@@ -20,7 +20,7 @@
     .hero h1 { font-size: 36px; } .hero p { font-size: 18px; margin-top: 6px; } .hero .en { display: block; margin: 4px 0 0; font-size: 15px; opacity: .85; }
     main { max-width: 560px; margin: 0 auto; padding: 22px 16px 60px; }
     .f > label .en, .f > span .en { margin-inline-start: 6px; }
-    h2 { font-size: 24px; } .btn { width: 100%; } .done { text-align: center; padding: 34px 20px; display: grid; gap: 12px; }
+    h2 { font-size: 24px; } .btn { width: 100%; white-space: normal; padding-block: 8px; } .btn > span { white-space: normal; text-align: center; } main .form, main .f { grid-template-columns: minmax(0, 1fr); } .done { text-align: center; padding: 34px 20px; display: grid; gap: 12px; }
     form h2 .en { display: block; margin: 4px 0 0; font-size: 16px; direction: ltr; text-align: right; }
     .err { color: var(--c-red); font-weight: 700; } .trap { position: absolute; inset-inline-start: -9999px; }
     form h2, .done h2, .hi { font-size: 24px; } .done h2 .en { display: block; margin: 4px 0 0; font-size: 16px; }
@@ -34,8 +34,10 @@
     .more { justify-self: start; min-height: 44px; background: none; border: 0; padding: 0 4px; font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; text-decoration: underline; } .more .en, .again .en, .opt .en { margin-inline-start: 6px; color: inherit; }
     .opt { padding: 0 16px; } .opt summary { min-height: 54px; display: flex; align-items: center; flex-wrap: wrap; font-weight: 700; cursor: pointer; } .opt .form { padding-bottom: 18px; }
     .send { position: sticky; bottom: 0; display: grid; gap: 8px; background: var(--bg, #F4F5F7); padding: 12px 0 14px; } .send p { margin: 0; text-align: center; } .send p:empty { display: none; } .sumup b { font-size: 18px; } .sumup .en { margin-inline-start: 8px; }
-    .go { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 4px 0 6px; padding: 0; } .my .go li { display: block; border: 0; padding: 0; text-align: center; font-size: 12.5px; line-height: 1.25; color: var(--muted); } .go li::before { content: ''; display: block; height: 7px; border-radius: 4px; background: var(--line); margin-bottom: 6px; } .go .ok::before { background: var(--accent); } .my .go .now { color: var(--accent); font-weight: 800; } .go small { display: block; font-size: 12px; } .go .en { display: block; margin: 0 !important; }
-    .got { grid-template-columns: minmax(0, 1fr); text-align: right; } .got textarea { width: 100%; } .got label.btn { cursor: pointer; } .got img { max-height: 180px; border-radius: 14px; justify-self: start; }
+    .go { list-style: none; margin: 4px 0; padding: 0; } .my .go li { display: grid; gap: 2px; justify-content: stretch; position: relative; border: 0; padding: 0 30px 16px 0; color: var(--muted); } .my .go li:last-child { padding-bottom: 0; } .go li::before { content: ''; position: absolute; right: 2px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--line); z-index: 1; } .go li:not(:last-child)::after { content: ''; position: absolute; right: 8px; top: 12px; bottom: -6px; width: 2px; background: var(--line); }
+    .go .ok::before, .go .ok:not(.now)::after { background: var(--accent) !important; } .go .now::before { box-shadow: 0 0 0 4px #CFE5D7; } .my .go .ok { color: var(--text); } .my .go .now b { color: var(--accent); } .go div { display: flex; justify-content: space-between; gap: 10px; } .go li b { font-weight: 700; } .go li:not(.ok) b { font-weight: 500; } .go small { font-size: 14px; white-space: nowrap; }
+    .nowis { margin: 0; padding: 12px 14px; border-radius: 14px; background: #EAF4EE; color: var(--accent); font-size: 18px; font-weight: 800; } .nowis .en { display: block; margin: 2px 0 0 !important; font-size: 14px; } .my summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .fresh { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 10px; color: var(--muted); } .fresh button { min-height: 44px; background: none; border: 0; font: inherit; text-decoration: underline; color: inherit; cursor: pointer; }
+    .got { grid-template-columns: minmax(0, 1fr); text-align: right; } .got textarea { width: 100%; } .got label.btn, .my label.btn { cursor: pointer; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .got img { max-height: 180px; border-radius: 14px; justify-self: start; }
     .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; color: var(--muted); overflow-wrap: anywhere; } .who button { min-height: 44px; background: none; border: 0; font: inherit; text-decoration: underline; color: inherit; cursor: pointer; white-space: nowrap; }
   </style>
 </head>
@@ -91,19 +93,42 @@
       const got = e.target.closest('[data-got]'); if (got) receive(info.orders.find(o => o.id === got.dataset.got));
     });
 
+    m.addEventListener('change', e => { const i = e.target.closest('[data-snap]'); if (i?.files[0]) receive(info.orders.find(o => o.id === i.dataset.snap), i.files[0]); });
+
+    // המעקב מתעדכן לבד: כל דקה, וגם כשחוזרים לדף. לא באמצע מילוי טופס
+    let busy = false;
+    async function fresh() {
+      if (busy || document.hidden || !m.querySelector('.my') || m.querySelector('form')) return;
+      busy = true;
+      try { const n = DEMO ? info : await rpc('kobin_dealer'); if (n?.state === 'ok' && m.querySelector('.my') && !m.querySelector('form')) { const y = scrollY, open = [...m.querySelectorAll('details')].map(d => d.open); info = n; draw('mine'); m.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; }); scrollTo(0, y); } } catch { /* בלי קליטה נשאר המידע האחרון, עם השעה שלו */ }
+      busy = false;
+    }
+    setInterval(fresh, 60000);
+    document.addEventListener('visibilitychange', fresh);
+    m.addEventListener('click', e => { if (e.target.closest('[data-fresh]')) fresh(); });
+
     // ---------- איפה ההזמנה עומדת ----------
     const SAY = { 'חדשה': 'ממתינה לאישור', 'באריזה': 'בטיפול', 'נמסרה': 'התקבלה' }, STEPS = ['חדשה', 'אושרה', 'באריזה', 'מוכנה', 'נשלחה', 'נמסרה'];
     const name = s => SAY[s] || s;
-    const path = o => { const at = STEPS.indexOf(o.status); return at < 0 ? '' : `<ol class="go">${STEPS.map((s, i) => { const t = i <= at && (o.times?.[s] || (i ? '' : o.created)); return `<li class="${i < at ? 'ok' : i === at ? 'ok now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${bi(name(s))}${t ? `<small>${new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</small>` : ''}</li>`; }).join('')}</ol>`; };
+    const NOW = { 'חדשה': ['קיבלנו את ההזמנה, והיא מחכה לאישור שלנו', 'We got your order and will approve it soon'], 'אושרה': ['ההזמנה אושרה ומחכה לאריזה', 'Approved, waiting to be packed'], 'באריזה': ['אורזים עכשיו את ההזמנה שלך', 'We are packing your order'], 'מוכנה': ['ההזמנה ארוזה ומוכנה לצאת', 'Packed and ready to ship'], 'נשלחה': ['ההזמנה בדרך אליך', 'On its way to you'], 'נמסרה': ['ההזמנה הגיעה אליך', 'Delivered to you'], 'בוטלה': ['ההזמנה בוטלה', 'Cancelled'] };
+    const at = t => /T\d/.test(t) ? new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+    const way = o => [o.shipBy ? `<span>${bi('יצא עם')}: <b>${bi(o.shipBy)}</b></span>` : '', o.tracking ? `<span>${bi('מוביל ומספר מעקב')}: <b><bdi>${esc(o.tracking)}</bdi></b></span>` : ''].join('');
+    const path = o => {
+      const i0 = STEPS.indexOf(o.status), say = NOW[o.status];
+      const list = i0 < 0 ? '' : `<ol class="go">${STEPS.map((s, i) => { const t = i <= i0 && (o.times?.[s] || (i ? '' : o.created)); return `<li class="${i < i0 ? 'ok' : i === i0 ? 'ok now' : ''}" ${i === i0 ? 'aria-current="step"' : ''}><div><b>${bi(name(s))}</b>${t ? `<small>${at(t)}</small>` : ''}</div>${s === 'נשלחה' && i <= i0 ? way(o) : ''}</li>`; }).join('')}</ol>`;
+      return `${say ? `<p class="nowis">${bi(say[0], say[1])}</p>` : ''}${o.status === 'נמסרה' ? `<details><summary>${bi('כל הדרך של ההזמנה', 'Full history')}</summary>${list}</details>` : list}`;
+    };
     const small = file => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); ok(c.toDataURL('image/jpeg', 0.7)); }; i.onerror = no; i.src = URL.createObjectURL(file); });
-    function receive(o) {
+    function receive(o, first) {
       let photo = '';
       m.innerHTML = `<form class="card done got" novalidate><h2>${bi('קיבלתי את ההזמנה', 'I received the order')}</h2><p><b>${esc(o.number)}</b></p>
-        <label class="btn btn--ghost"><span>${bi('להוסיף תמונה (לא חובה)', 'Add a photo (optional)')}</span><input type="file" accept="image/*" hidden></label><div data-pic></div>
+        <div data-pic></div><div class="two"><label class="btn btn--ghost"><span>${bi('צילום', 'Camera')}</span><input type="file" accept="image/*" capture="environment" hidden></label><label class="btn btn--ghost"><span>${bi('מהגלריה', 'Gallery')}</span><input type="file" accept="image/*" hidden></label></div><p class="muted">${bi('אפשר לאשר גם בלי תמונה', 'A photo is optional')}</p>
         <div class="f"><label for="gn">${bi('הערה, אם משהו חסר או פגום', 'Note, if anything is missing or damaged')}</label><textarea id="gn" maxlength="500"></textarea></div>
         <p class="err" role="alert"></p><button class="btn btn--primary" type="submit"><span>${bi('אישור קבלה', 'Confirm receipt')}</span></button><button class="btn btn--ghost" type="button" data-tab="mine"><span>${bi('חזרה', 'Back')}</span></button></form>`;
       const form = m.querySelector('form'), err = form.querySelector('.err');
-      form.querySelector('input').onchange = async e => { if (!e.target.files[0]) return; try { photo = await small(e.target.files[0]); form.querySelector('[data-pic]').innerHTML = `<img alt="התמונה שנבחרה" src="${photo}">`; } catch { err.innerHTML = two('התמונה לא נפתחה. נסו תמונה אחרת.', 'Could not open this photo.'); } };
+      const add = async file => { if (!file) return; try { photo = await small(file); err.textContent = ''; form.querySelector('[data-pic]').innerHTML = `<img alt="התמונה שנבחרה" src="${photo}">`; } catch { err.innerHTML = two('התמונה לא נפתחה. נסו תמונה אחרת.', 'Could not open this photo.'); } };
+      form.querySelectorAll('input[type=file]').forEach(i => { i.onchange = () => add(i.files[0]); });
+      add(first);
       form.addEventListener('submit', async e => {
         e.preventDefault(); const b = form.querySelector('[type=submit]'); b.disabled = true; err.textContent = '';
         try { if (DEMO) { o.status = 'נמסרה'; return draw('mine'); } await rpc('kobin_receive', { p_order: o.id, p_note: form.querySelector('textarea').value.trim(), p_photo: photo }); load('mine'); }
@@ -116,10 +141,10 @@
     function draw(tab) {
       const list = info.orders || [];
       m.innerHTML = `${info.customer ? `<h2 class="hi">${esc(info.customer)}</h2><div class="tabs">${[['new', 'הזמנה חדשה', 'New order'], ['mine', 'ההזמנות שלי', 'My orders']].map(([k, he, en]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${bi(he, en)}</button>`).join('')}</div>` : ''}<div id="b"></div>${foot()}`;
-      if (tab === 'mine') m.querySelector('#b').innerHTML = list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(name(o.status))}</span></header>${path(o)}
+      if (tab === 'mine') m.querySelector('#b').innerHTML = `${list.length ? `<p class="fresh"><span>${bi('עודכן', 'Updated')} ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span><button type="button" data-fresh>${bi('רענון', 'Refresh')}</button></p>` : ''}` + (list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(name(o.status))}</span></header>${path(o)}
         <ul>${(o.lines || []).map(l => `<li><span>${bi(l.name)}</span><span>${l.nopack ? `${fmt(l.c)} קרטונים${l.u ? ` + ${fmt(l.u)}` : ''}` : `${fmt(l.n)} לולבים`}</span></li>`).join('')}</ul>
-        ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.shipBy ? `<p>${bi('יצא עם')}: <b>${bi(o.shipBy)}</b></p>` : ''}${o.tracking ? `<p>${bi('מוביל ומספר מעקב')}: <b>${esc(o.tracking)}</b></p>` : ''}${o.status === 'נשלחה' ? `<button class="btn btn--primary" type="button" data-got="${esc(o.id)}"><span>${bi('קיבלתי את ההזמנה')}</span></button>` : ''}
-</article>`).join('') || `<div class="empty"><b>${bi('עוד אין הזמנות', 'No orders yet')}</b></div>`;
+        ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.status === 'נשלחה' ? `<p><b>${bi('ההזמנה הגיעה?', 'Has it arrived?')}</b></p><button class="btn btn--primary" type="button" data-got="${esc(o.id)}"><span>${bi('קיבלתי את ההזמנה')}</span></button><label class="btn btn--ghost"><span>${bi('אישור עם צילום', 'Confirm with a photo')}</span><input type="file" accept="image/*" capture="environment" data-snap="${esc(o.id)}" hidden></label>` : ''}
+</article>`).join('') || `<div class="empty"><b>${bi('עוד אין הזמנות', 'No orders yet')}</b></div>`);
       else orderForm(m.querySelector('#b'));
     }
     function orderForm(box) {
@@ -179,22 +204,22 @@
         scrollTo(0, 0);
       });
     }
-    async function load(tab = 'new') {
+    async function load(tab) {
       if (!DEMO) {
         if (digits(store('phone')).length < 9 || !store('email')) return login();
         try { info = await rpc('kobin_dealer'); }
         catch { m.innerHTML = `<div class="empty"><b>${bi('אין חיבור', 'No connection')}</b>${two('רעננו את הדף ונסו שוב.', 'Please refresh and try again.')}</div>`; return; }
       }
       if (info.state === 'phone') return login(two('המייל הזה רשום אצלנו עם טלפון אחר. בדקו את המספר, או פנו ללולבי קובין.', 'This email is registered with a different phone. Check the number or contact us.'));
-      draw(tab);
+      draw(tab || (/^#mine/.test(location.hash) || (info.orders || []).some(o => !['נמסרה', 'בוטלה'].includes(o.status)) ? 'mine' : 'new')); // כשיש הזמנה בדרך, המעקב נפתח ראשון
     }
     (() => {
       if (DEMO) {
         const G = ['לבן', 'ירוק', 'כסף 2', 'כסף', 'כתום', 'כשר', 'שחור'].map((name, i) => ({ id: 'g' + i, name, pack: 40 }));
-        info = { state: 'ok', email: 'dealer@example.com', customer: /^reg/.test(Q.get('preview')) ? null : 'סוחר לדוגמה', grades: G, orders: /^reg/.test(Q.get('preview')) ? [] : [{ id: 'x', number: 'הזמנה 105', status: 'נשלחה', created: '2026-12-20', times: { 'נשלחה': '2026-12-26' }, shipBy: 'מטוס', tracking: '114-0000 0000', delivery: 'משלוח לחו״ל', lines: [{ name: 'כסף', c: 10, u: 0, n: 350 }] }, { number: 'הזמנה 104', status: 'אושרה', ship: '2026-12-24', delivery: 'איסוף עצמי', lines: [{ name: 'ירוק', c: 6, u: 0, n: 240 }, { name: 'כסף', c: 3, u: 10, n: 130 }] }, { number: 'הזמנה 103', status: 'חדשה', lines: [{ name: 'לבן', c: 2, u: 0, n: 80 }] }] };
-        return Q.get('preview') === 'login' ? login() : load(Q.get('preview') === 'mine' ? 'mine' : 'new');
+        info = { state: 'ok', email: 'dealer@example.com', customer: /^reg/.test(Q.get('preview')) ? null : 'סוחר לדוגמה', grades: G, orders: /^reg/.test(Q.get('preview')) ? [] : [{ id: 'x', number: 'הזמנה 105', status: 'נשלחה', created: '2026-12-20', times: { 'חדשה': '2026-12-20T09:12:00Z', 'אושרה': '2026-12-20T11:40:00Z', 'באריזה': '2026-12-23T07:05:00Z', 'מוכנה': '2026-12-24T10:30:00Z', 'נשלחה': '2026-12-26T18:20:00Z' }, shipBy: 'מטוס', tracking: '114-0000 0000', delivery: 'משלוח לחו״ל', lines: [{ name: 'כסף', c: 10, u: 0, n: 350 }] }, { number: 'הזמנה 104', status: 'אושרה', ship: '2026-12-24', delivery: 'איסוף עצמי', lines: [{ name: 'ירוק', c: 6, u: 0, n: 240 }, { name: 'כסף', c: 3, u: 10, n: 130 }] }, { number: 'הזמנה 103', status: 'חדשה', lines: [{ name: 'לבן', c: 2, u: 0, n: 80 }] }] };
+        return Q.get('preview') === 'login' ? login() : load(/^(mine|new)$/.test(Q.get('preview')) ? Q.get('preview') : undefined);
       }
-      load(/^#mine/.test(location.hash) ? 'mine' : 'new');
+      load();
     })();
   })();
   </script>

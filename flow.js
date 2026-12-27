@@ -244,6 +244,11 @@
   });
 
   // ---------- אישור קבלת משלוח: מה יצא ועוד לא אושר, ומה כבר התקבל ----------
+  const ask = (o, c) => {
+    if (!c?.email || !c?.phone) return `<p class="alert">כדי שהלקוח יוכל לאשר, צריך מייל וטלפון בכרטיס שלו</p>${c ? `<a class="btn btn--ghost" href="#/t/customers/${esc(c.id)}/edit">${icon('edit')}<span>השלמת פרטים</span></a>` : ''}`;
+    const link = kit.mineLink(), text = c.lang === 'אנגלית' ? `Hello ${c.name},\nHas ${String(o.number).replace('הזמנה', 'order')} arrived? Please confirm here, with or without a photo:\n${link}\nKobin Lulavim` : `שלום ${c.name},\n${o.number} הגיעה? מאשרים כאן, בלחיצה או עם צילום:\n${link}\nלולבי קובין`;
+    return `<a class="btn btn--primary" target="_blank" rel="noopener" href="https://wa.me/${h.intl(c.phone)}?text=${encodeURIComponent(text)}">${icon('chat')}<span>שליחת קישור לאישור</span></a>`;
+  };
   App.view('got', () => {
     const sentAt = o => (o.log || []).filter(x => x.v === 'נשלחה').pop()?.at || '', gotAt = o => o.received?.at || (o.log || []).filter(x => x.v === 'נמסרה').pop()?.at || '';
     const wait = rows('orders').filter(o => o.status === 'נשלחה').sort((a, b) => sentAt(a).localeCompare(sentAt(b))), done = rows('orders').filter(o => o.status === 'נמסרה').sort((a, b) => gotAt(b).localeCompare(gotAt(a)));
@@ -251,11 +256,11 @@
       const c = byId('customers', o.customer), sent = sentAt(o), got = gotAt(o);
       return `<article class="card set sort"><a class="sort__h" href="#/t/orders/${esc(o.id)}"><b>${esc(o.number)}</b><span>${esc([c?.name, c?.city].filter(Boolean).join(' · '))}</span></a>
         <p>${esc(['יצאה לדרך', o.shipBy, o.tracking, sent && when(sent)].filter(Boolean).join(' · '))}</p>
-        ${o.status === 'נשלחה' ? `<button class="btn btn--primary" data-got="${esc(o.id)}">${icon('check')}<span>המשלוח התקבל</span></button>`
+        ${o.status === 'נשלחה' ? ask(o, c)
           : `<p><b>${o.received ? 'הלקוח אישר שקיבל' : 'סומן אצלנו שהתקבל'}</b>${got ? ` · ${esc(when(got))}` : ''}${o.received?.note ? `<br>${esc(o.received.note)}` : ''}</p>${o.received?.photo ? `<button class="btn btn--ghost btn--sm" data-receipt="${esc(o.id)}">${icon('camera')}<span>התמונה של הלקוח</span></button>` : ''}`}</article>`;
     };
     const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.slice(0, 30).map(card).join('')}</div></section>` : '';
-    return `${h.top('אישור קבלת משלוח')}<p class="muted">הלקוח מאשר לבד מהקישור שלו. אם הוא אישר בטלפון, מסמנים כאן.</p>${wait.length ? '' : '<div class="empty"><b>אין משלוח שמחכה לאישור</b>כאן מופיעה כל הזמנה שיצאה לדרך, עד שמאשרים שהיא התקבלה.</div>'}${part('מחכים לאישור', wait)}${part('התקבלו', done)}`;
+    return `${h.top('אישור קבלת משלוח')}<p class="muted">הלקוח מאשר לבד בקישור לסוחרים: בלחיצה או עם צילום. כאן שולחים לו את הקישור ורואים מה אושר.</p>${wait.length ? '' : '<div class="empty"><b>אין משלוח שמחכה לאישור</b>כאן מופיעה כל הזמנה שיצאה לדרך, עד שמאשרים שהיא התקבלה.</div>'}${part('מחכים לאישור', wait)}${part('התקבלו', done)}`;
   });
 
   // ---------- משלוח ----------
@@ -336,12 +341,6 @@
     const b = e.target.closest('button'); if (!b) return;
     if (waiting.has(b)) return void send(b, waiting.get(b));
     if (b.dataset.photoPath) { const s = b.querySelector('img').src; if (s) zoom(s); return; }
-    if (b.dataset.got) {
-      const o = byId('orders', b.dataset.got); if (!o || o.status !== 'נשלחה') return;
-      b.disabled = true;
-      try { await h.save('orders', { ...o, status: 'נמסרה' }); h.render(); h.toast(`${o.number}: המשלוח התקבל`); } catch { b.disabled = false; h.toast('האישור לא נשמר. נסה שוב'); }
-      return;
-    }
     if (b.dataset.receipt) { try { const p = h.live ? await h.rpc('kobin_receipt', { p_order: b.dataset.receipt }) : ''; if (p) zoom(p); } catch { h.toast('התמונה לא נטענה'); } return; }
     if (b.dataset.loadStatus) { try { await saveLoad(b.dataset.id, { status: b.dataset.loadStatus }); redraw(); h.toast(`עודכן: ${b.dataset.loadStatus}`); } catch (x) { h.toast(say(x)); } return; }
     const k = b.dataset.row; if (!k) return;

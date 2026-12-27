@@ -182,7 +182,7 @@ window.BLUEPRINT = {
     suppliers: [{ id: 's1', name: 'ספק לדוגמה · הבקעה' }, { id: 's2', name: 'ספק לדוגמה · הצפון' }],
     loads: [
       { id: 'l2', number: 'משאית 2', supplier: 's2', status: 'הגיעה', date: noShabbat(0), place: 'אצלנו', items: [{ id: 'a', plot: 'חלקה לדוגמה 3', len: 'רגיל', qty: 760, ret: 0 }] },
-      { id: 'l1', number: 'משאית 1', supplier: 's1', status: 'במיון', date: noShabbat(-1), place: 'בשטח', docNo: '1001', items: [{ id: 'a', plot: 'חלקה לדוגמה 1', len: 'ארוך', qty: 1200, ret: 15 }, { id: 'b', plot: 'חלקה לדוגמה 2', len: 'רגיל', qty: 440, ret: 0 }], prices: { a: 25, b: 20 } }
+      { id: 'l1', number: 'משאית 1', supplier: 's1', status: 'במיון', date: noShabbat(-1), place: 'בשטח', docNo: '1001', items: [{ id: 'a', plot: 'חלקה לדוגמה 1', len: 'ארוך', qty: 1200, ret: 0, state: 'טרי' }, { id: 'b', plot: 'חלקה לדוגמה 2', len: 'רגיל', qty: 440, ret: 0 }], prices: { a: 25, b: 20 } }
     ],
     pallets: [
       { id: 'pl1', code: 'K1', load: 'l1', date: noShabbat(0), lines: [{ g: 'g4', len: 'ארוך', t: 'קרטון', n: 20, k: 35, who: '' }, { g: 'g2', len: 'ארוך', t: 'קרטון', n: 5, k: 40, who: 'סוחר לדוגמה · לונדון' }, { g: 'g2', len: 'רגיל', t: 'חבילה', n: 6, k: 10, who: '' }] }

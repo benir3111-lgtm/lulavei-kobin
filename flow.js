@@ -119,12 +119,13 @@
   const sel = (k, label, opts, v) => `<label class="mini"><span>${label}</span><select data-k="${k}">${opts.map(([id, n]) => `<option value="${esc(id)}" ${id === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   const bar = back => `<div style="height:70px"></div><div class="savebar"><a class="btn btn--ghost" href="${back}"><span>ביטול</span></a><button class="btn btn--primary" type="submit">${icon('check')}<span>שמירה</span></button></div>`;
   const logHtml = r => (r.log || []).filter(x => x.v).length ? `<section class="card set"><h3>תיעוד</h3><ol class="log">${r.log.filter(x => x.v).map(x => `<li><b>${esc(x.v)}</b><span>${esc(when(x.at))}${x.by ? ` · <bdi>${esc(x.by)}</bdi>` : ''}</span></li>`).join('')}</ol></section>` : '';
-  const read = row => Object.fromEntries([...row.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value.trim()]));
+  const read = row => Object.fromEntries([...row.querySelectorAll('[data-k]')].filter(i => i.type !== 'radio' || i.checked).map(i => [i.dataset.k, i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value.trim()]));
 
   // ---------- משאית: טופס ----------
   const LEN = [['רגיל', 'רגיל'], ['ארוך', 'ארוך']];
-  const itemRow = (i = {}, price = '') => `<div class="card row" data-item="${esc(i.id || uuid().slice(0, 8))}"><div class="r2">${inp('plot', 'מגדל וחלקה', i.plot, 'maxlength="100"')}${sel('len', 'אורך', LEN, i.len || 'רגיל')}</div>
-    <div class="r3">${inp('qty', 'כמות', i.qty)}${inp('ret', 'חזרות', i.ret)}${owner() ? inp('price', 'מחיר לפני מע״מ', price, 'inputmode="decimal" dir="ltr"') : ''}</div>
+  const itemMarks = (i, id) => `<div class="pills">${['טרי', 'ישן'].map(s => `<label><input type="radio" name="st-${esc(id)}" data-k="state" value="${s}" ${i.state === s ? 'checked' : ''}><span>${s}</span></label>`).join('')}${[['sorted', 'ממוין'], ['packed', 'ארוז']].map(([k, s]) => `<label><input type="checkbox" data-k="${k}" ${i[k] ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>`;
+  const itemRow = (i = {}, price = '', id = i.id || uuid().slice(0, 8)) => `<div class="card row" data-item="${esc(id)}">${inp('plot', 'מגדל וחלקה', i.plot, 'maxlength="100"')}<div class="r2">${sel('g', 'מוצר לולב', [['', 'לא ידוע עדיין'], ...rows('grades').map(g => [g.id, g.name])], i.g || '')}${sel('len', 'אורך', LEN, i.len || 'רגיל')}</div>${itemMarks(i, id)}
+    <div class="r2">${inp('qty', 'כמות', i.qty)}${owner() ? inp('price', 'מחיר לפני מע״מ', price, 'inputmode="decimal" dir="ltr"') : ''}</div>
     <div class="r2">${inp('cut', 'תאריך קטיף', i.cut, 'type="date"')}<button type="button" class="btn btn--ghost btn--sm" data-row="del">${icon('trash')}<span>הסרה</span></button></div></div>`;
   App.over['loads/form'] = l => {
     const v = l || {}, back = l ? `#/t/loads/${esc(l.id)}` : '#/t/loads', items = v.items?.length ? v.items : [{}];
@@ -150,7 +151,7 @@
       ${l.doc?.length ? '' : '<p class="demo-note">עוד לא צולמה תעודת משלוח או קבלה.</p>'}
       <div data-load-photos="${esc(l.id)}"><section class="card set"><h3>צילום תעודת משלוח או קבלה</h3>${photos('doc', l.doc)}</section>
       ${field ? `<section class="card set"><h3>לפני המיון</h3>${photos('before', l.before)}</section><section class="card set"><h3>מה לוקחים</h3>${photos('taken', l.taken)}</section>` : ''}</div>
-      <section class="card set"><h3>מה הגיע</h3><div class="lines">${(l.items || []).map(i => `<div class="ln"><span class="g"><b>${esc(i.plot || 'בלי שם חלקה')}</b><small>${esc([i.len, i.cut && `נקטף ${new Date(i.cut + 'T12:00').toLocaleDateString('he-IL')}`].filter(Boolean).join(' · '))}</small></span><span>${int(i.ret) ? `${fmt(int(i.qty))} פחות ${fmt(int(i.ret))} חזרות` : ''}</span><strong>${fmt(int(i.qty) - int(i.ret))}</strong></div>`).join('') || '<p class="muted">עוד לא נרשמה כמות.</p>'}</div>
+      <section class="card set"><h3>מה הגיע</h3><div class="lines">${(l.items || []).map(i => `<div class="ln"><span class="g"><b>${esc(i.plot || 'בלי שם חלקה')}</b><small>${esc([i.g && kit.gradeName(i.g), i.len, i.state, i.sorted && 'ממוין', i.packed && 'ארוז', i.cut && `נקטף ${new Date(i.cut + 'T12:00').toLocaleDateString('he-IL')}`].filter(Boolean).join(' · '))}</small></span><span>${int(i.ret) ? `${fmt(int(i.qty))} פחות ${fmt(int(i.ret))} חזרות` : ''}</span><strong>${fmt(int(i.qty) - int(i.ret))}</strong></div>`).join('') || '<p class="muted">עוד לא נרשמה כמות.</p>'}</div>
         <div class="sum"><div class="due"><span>סה״כ</span><b>${fmt(l.net || 0)}</b></div>${owner() && cost ? `<div><span>עלות כולל מע״מ</span><b class="ltr">${esc(money(Math.round(cost * VAT * 100) / 100))}</b></div>` : ''}</div>
         <a class="btn btn--ghost" href="#/t/loads/${esc(l.id)}/edit">${icon('edit')}<span>עריכה</span></a></section>
       <section class="card set"><h3>מה יצא מהמיון</h3><div class="lines">${Object.entries(by).map(([k, n]) => `<div class="ln"><b>${esc(k)}</b><span>${pct(n)}</span><strong>${fmt(n)}</strong></div>`).join('') || '<p class="muted">מוסיפים משטח, והסיכום מתמלא לבד.</p>'}</div>
@@ -276,7 +277,7 @@
       form.querySelectorAll('[data-pal]').forEach(r => { const v = read(r), n = int(v.n) * int(v.k); sum += n; r.querySelector('[data-line]').textContent = n ? `${boxText(int(v.n), v.t)} כפול ${fmt(int(v.k))} = ${fmt(n)} לולבים` : ''; });
       form.querySelector('[data-sum]').textContent = fmt(sum);
     } else {
-      const n = [...form.querySelectorAll('[data-item]')].map(read).reduce((a, v) => a + int(v.qty) - Math.min(int(v.ret), int(v.qty)), 0);
+      const n = [...form.querySelectorAll('[data-item]')].map(read).reduce((a, v) => a + int(v.qty), 0);
       form.querySelector('[data-sum]').textContent = n ? `סה״כ ${fmt(n)} לולבים` : '';
     }
   }
@@ -312,7 +313,7 @@
     if (d.load) {
       if (!val('sup')) return h.toast('צריך לכתוב מי הספק');
       const items = [], prices = {};
-      for (const r of form.querySelectorAll('[data-item]')) { const v = read(r); if (!int(v.qty)) { if (v.plot) return h.toast(`חסרה כמות: ${v.plot}`); continue; } if (int(v.ret) > int(v.qty)) return h.toast('יש יותר חזרות ממה שהגיע'); items.push({ id: r.dataset.item, plot: v.plot, len: v.len, cut: v.cut, qty: int(v.qty), ret: int(v.ret) }); if (v.price) prices[r.dataset.item] = num(v.price); }
+      for (const r of form.querySelectorAll('[data-item]')) { const v = read(r); if (!int(v.qty)) { if (v.plot) return h.toast(`חסרה כמות: ${v.plot}`); continue; } items.push({ id: r.dataset.item, plot: v.plot, len: v.len, cut: v.cut, qty: int(v.qty), ret: 0, g: v.g || '', state: v.state || '', sorted: !!v.sorted, packed: !!v.packed }); if (v.price) prices[r.dataset.item] = num(v.price); }
       const doc = paths(form, 'doc');
       if (!d.old && !doc.length && !form.dataset.warned) { form.dataset.warned = 1; return h.toast('לא צולמה תעודה. שמירה נוספת תמשיך בלי צילום'); }
       const patch = { supplierName: val('sup'), place: pick('place'), docNo: val('docno'), note: val('lnote'), items };

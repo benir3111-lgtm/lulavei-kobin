@@ -449,6 +449,8 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .tile { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0; overflow: hidden; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface-2); font: inherit; font-size: 14px; font-weight: 700; text-align: center; color: var(--text); cursor: pointer; }
 .tile img { width: 100%; height: 100%; min-height: 92px; object-fit: cover; } .tile--add { border-style: dashed; border-color: var(--accent); color: var(--accent); } .tile--add .i { width: 28px; height: 28px; }
+.scan { padding: 14px; margin-bottom: 10px; } .scan__b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .scan__s { margin-top: 10px; font-weight: 700; } .scan__s.bad { color: var(--c-red); }
+.row.read { border: 1.5px solid var(--accent); } .read__n { margin-bottom: 8px; font-weight: 700; color: var(--accent); }
 .tile.wait { opacity: .7; } .tile.fail { color: var(--c-red); border-color: var(--c-red); padding: 6px; font-size: 13px; }
 .zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 12px; background: #0E1714F2; } .zoom[open] { display: grid; grid-template-rows: auto 1fr; gap: 10px; } .zoom img { width: 100%; height: 100%; min-height: 0; object-fit: contain; } .zoom .btn { justify-self: start; }
 .rows { display: grid; gap: 10px; } .row { padding: 14px; display: grid; gap: 10px; } .r2, .r3 { display: grid; gap: 10px; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); } .r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

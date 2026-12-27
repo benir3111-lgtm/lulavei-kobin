@@ -313,7 +313,7 @@
       <div class="top__title"><h1>${esc(title)}</h1>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
       ${back || role === 'packer' ? '' : `<a class="avatar" href="#/settings" aria-label="הגדרות">${esc(initials(DB.settings.owner || BP.owner || 'א'))}</a>`}
     </header>`;
-  const fabHtml = t => t ? `<a class="fab" href="#/t/${t.id}/new">${icon('plus')}${esc(t.item)} ${g(t, 'חדש', 'חדשה')}</a>` : '';
+  const fabHtml = t => t ? `<a class="fab" href="#/t/${t.id}/new">${icon('plus')}${esc(t.addLabel || `${t.item} ${g(t, 'חדש', 'חדשה')}`)}</a>` : '';
 
   // ---------- מסכים ----------
   const views = {};

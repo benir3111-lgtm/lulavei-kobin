@@ -61,7 +61,7 @@ window.BLUEPRINT = {
         { id: 'low', label: 'להתריע כשנשארו פחות מ', type: 'number' },
         { id: 'note', label: 'תיאור', type: 'text' }
       ] },
-    { id: 'loads', label: 'קבלת סחורה', item: 'משאית', many: 'משאיות', gender: 'f', icon: 'truck',
+    { id: 'loads', addLabel: 'פיני מביא סחורה', label: 'קבלת סחורה', item: 'משאית', many: 'משאיות', gender: 'f', icon: 'truck',
       title: 'number', subtitle: 'supplier', status: 'status', date: 'date',
       fields: [
         { id: 'number', label: 'מספר', type: 'text', auto: true },

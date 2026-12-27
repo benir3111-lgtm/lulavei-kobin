@@ -161,6 +161,7 @@ window.BLUEPRINT = {
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
     { view: 'debts', label: 'חובות', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },
     { view: 'links', label: 'קישור לסוחרים', icon: 'chat', sub: 'הטופס שבו סוחר מזמין לבד' },
+    { view: 'trash', label: 'דברים שנמחקו', icon: 'trash', sub: 'כל מה שנמחק, עם אפשרות לשחזר' },
     { href: '#/settings', label: 'הגדרות', icon: 'settings', sub: 'שם, צבע, ייצוא לאקסל וצוות' }
   ],
   quick: [], // בני ביקש בלי שורת כפתורים בדף הבית

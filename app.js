@@ -211,15 +211,19 @@
       if (!existing) clean.created_at = clean.created_at || now;
       if (LIVE) {
         const { id, created_at, updated_at, _sample, ...data } = clean;
-        const { error } = await sb.from('records').upsert({ id, workspace_id: ws.id, table_name: tableId, data, updated_at: now });
+        const { error } = await sb.from('records').upsert({ id, workspace_id: ws.id, table_name: tableId, data, updated_at: now, ...(!existing && row.created_at ? { created_at: row.created_at } : {}) }); // רשומה משוחזרת חוזרת עם השעה המקורית שלה
         if (error) throw error;
       }
       if (existing) Object.assign(existing, clean); else list.unshift(clean);
       if (!LIVE && !Demo.persist()) throw new Error('הדפדפן לא הצליח לשמור. אולי התמונה גדולה מדי.');
+      if (!existing && tableId !== 'trash') for (const x of (DB.rows.trash || []).filter(x => x.row?.id === clean.id)) await api.remove('trash', x.id).catch(() => {}); // חזרה מהמחיקה
       return clean;
     },
     async remove(tableId, id) {
-      if (LIVE) { const { error } = await sb.from('records').delete().eq('id', id); if (error) throw error; }
+      // קודם נשמר עותק ב"דברים שנמחקו", ורק אחר כך מוחקים. אם העותק לא נשמר, לא מוחקים
+      const row = tableId !== 'trash' && (DB.rows[tableId] || []).find(r => r.id === id);
+      const kept = row && !row._sample && await api.save('trash', { t: tableId, row: { ...row }, at: new Date().toISOString() });
+      if (LIVE) { const { error } = await sb.from('records').delete().eq('id', id); if (error) { if (kept) await api.remove('trash', kept.id).catch(() => {}); throw error; } }
       DB.rows[tableId] = (DB.rows[tableId] || []).filter(r => r.id !== id);
       if (!LIVE) Demo.persist();
     },

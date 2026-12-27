@@ -236,7 +236,7 @@
     };
     const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.map(card).join('')}</div></section>` : '';
     return `${h.top('מיון')}${part('ממיינים עכשיו', now)}${part('מחכות למיון', wait)}
-      ${now.length || wait.length ? '' : `<div class="empty"><b>אין מיון פתוח</b><p>כשמשאית מגיעה, היא מופיעה כאן.</p><a class="btn btn--primary" href="#/t/loads/new">${icon('truck')}<span>משאית הגיעה</span></a></div>`}
+      ${now.length || wait.length ? '' : `<div class="empty"><b>אין מיון פתוח</b><p>כשמשאית מגיעה, היא מופיעה כאן.</p><a class="btn btn--primary" href="#/t/loads/new">${icon('truck')}<span>ממוין</span></a></div>`}
       <section class="section"><div class="section__head"><h2>משטחים אחרונים</h2><a href="#/t/pallets">הכל</a></div>${ps.length ? `<div class="list">${ps.slice(0, 5).map(p => h.itemHtml(h.table('pallets'), p)).join('')}</div>` : '<p class="muted">עוד לא נרשמו משטחים.</p>'}<a class="chip-btn" href="#/t/pallets/new">${icon('plus')}<span>משטח בלי משאית</span></a></section>`;
   });
 

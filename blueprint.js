@@ -3,7 +3,7 @@
 const noShabbat = n => { const d = new Date(); d.setDate(d.getDate() + n); if (d.getDay() === 6) n += n < 0 ? -1 : 1; return n === 0 ? 'today' : (n > 0 ? '+' : '') + n + 'd'; };
 window.BLUEPRINT = {
   id: 'lulavei-kobin',
-  name: 'לולבי קובין · הזמנות',
+  name: 'מערכת הזמנות של לולבי קובין',
   slogan: 'הלולב שגדולי הדור מברכים עליו',
   purpose: 'הלולב שגדולי הדור מברכים עליו. כל הזמנות העונה במקום אחד: מי הזמין, כמה לולבים נשארו מכל רמה, מה יוצא היום ומי עוד חייב.',
   owner: 'משפחת קובין',

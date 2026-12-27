@@ -305,7 +305,7 @@
   // מסכים מיוחדים שלא נכנסו לסרגל (מהשני והלאה) מופיעים בראש "עוד"
   const moreViews = () => BP.more;
   function navHtml(active) {
-    const items = role === 'packer' ? BP.nav.filter(i => ['loads', 'x-sort', 'x-pack'].includes(i.key)).concat({ href: '#/t/pallets', icon: 'box', label: 'משטחים', key: 'pallets' }) : BP.nav;
+    const items = role === 'packer' ? BP.nav.filter(i => ['loads', 'x-sort', 'x-ships', 'x-pack'].includes(i.key)).concat({ href: '#/t/pallets', icon: 'box', label: 'משטחים', key: 'pallets' }) : BP.nav;
     return `<nav class="nav" aria-label="ניווט">${items.map(i => `<a href="${i.href}" class="${i.key === active ? 'on' : ''}${i.wide ? ' wide' : ''}" aria-label="${esc(i.label)}">${icon(i.icon)}<span>${esc(i.label)}</span></a>`).join('')}</nav>`;
   }
   const topHtml = (title, sub, back) => `<header class="top">
@@ -548,7 +548,7 @@
     // עובד רואה רק קבלת סחורה, משטחים, אריזה ומשלוח
     if (role === 'packer') {
       const { parts: p } = parseRoute();
-      if (!((p[0] === 't' && ['loads', 'pallets'].includes(p[1]) && !(p[1] === 'pallets' && p[3])) || (p[0] === 'x' && ['pack', 'ship', 'sort'].includes(p[1])))) history.replaceState(null, '', '#/x/pack');
+      if (!((p[0] === 't' && ['loads', 'pallets'].includes(p[1]) && !(p[1] === 'pallets' && p[3])) || (p[0] === 'x' && ['pack', 'ship', 'ships', 'sort'].includes(p[1])))) history.replaceState(null, '', '#/x/pack');
     }
     const { parts, params } = parseRoute();
     let html = '';
@@ -561,7 +561,7 @@
       else if (parts[2]) html = views.detail(t, parts[2]);
       else html = views.list(t);
     } else if (parts[0] === 'x' && customViews[parts[1]]) {
-      active = BP.nav.some(n => n.key === 'x-' + parts[1]) ? 'x-' + parts[1] : 'more';
+      active = parts[1] === 'ship' ? 'x-ships' : BP.nav.some(n => n.key === 'x-' + parts[1]) ? 'x-' + parts[1] : 'more';
       html = customViews[parts[1]](params, helpers);
     } else if (parts[0] === 'settings') { active = 'settings'; html = views.settings(); }
     else if (parts[0] === 'more') { active = 'more'; html = views.more(); }

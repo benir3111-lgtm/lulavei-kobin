@@ -118,6 +118,7 @@ window.BLUEPRINT = {
     { href: '#/', icon: 'home', label: 'בית', key: 'home' },
     { href: '#/t/loads', icon: 'truck', label: 'ספק', key: 'loads' },
     { href: '#/x/sort', icon: 'board', label: 'מיון', key: 'x-sort' },
+    { href: '#/x/ships', icon: 'camera', label: 'משלוחים', key: 'x-ships' },
     { href: '#/t/orders', icon: 'list', label: 'הזמנות', key: 'orders' },
     { href: '#/x/pack', icon: 'box', label: 'אריזה', key: 'x-pack' },
     { href: '#/x/stock', icon: 'chart', label: 'מלאי', key: 'x-stock' },

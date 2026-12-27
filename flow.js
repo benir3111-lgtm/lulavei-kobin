@@ -240,6 +240,21 @@
       <section class="section"><div class="section__head"><h2>משטחים אחרונים</h2><a href="#/t/pallets">הכל</a></div>${ps.length ? `<div class="list">${ps.slice(0, 5).map(p => h.itemHtml(h.table('pallets'), p)).join('')}</div>` : '<p class="muted">עוד לא נרשמו משטחים.</p>'}<a class="chip-btn" href="#/t/pallets/new">${icon('plus')}<span>משטח בלי משאית</span></a></section>`;
   });
 
+  // ---------- תיעוד משלוחים: מה מחכה לתיעוד, מה בדרך ומה כבר אצל הלקוח ----------
+  App.view('ships', () => {
+    const all = h.role === 'packer' && h.live ? rows('packlist') : rows('orders'), of = s => all.filter(o => o.status === s);
+    const card = o => {
+      const c = byId('customers', o.customer), sent = (o.log || []).filter(x => x.v === 'נשלחה').pop(), pics = o.shipPhotos?.length, go = `#/x/ship?o=${encodeURIComponent(o.id)}`;
+      return `<article class="card set sort"><a class="sort__h" href="${owner() ? `#/t/orders/${esc(o.id)}` : go}"><b>${esc(o.number)}</b><span>${esc([o.name || c?.name, o.city || c?.city].filter(Boolean).join(' · '))}</span></a>
+        ${o.status === 'מוכנה' ? '' : `<p>${esc([o.shipBy, o.tracking, sent && when(sent.at)].filter(Boolean).join(' · ') || 'בלי פרטי משלוח')}</p>${pics ? photos('ship', o.shipPhotos, false) : '<p class="alert">אין צילום של המשלוח</p>'}`}
+        ${o.received ? `<p>הלקוח קיבל · ${esc(when(o.received.at))}</p>` : ''}
+        ${o.status === 'נמסרה' ? '' : `<div class="btn-row"><a class="btn ${o.status === 'מוכנה' ? 'btn--primary' : 'btn--ghost'}" href="${go}">${icon('camera')}<span>${o.status === 'מוכנה' ? 'לתיעוד המשלוח' : 'פרטי המשלוח'}</span></a></div>`}</article>`;
+    };
+    const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.slice(0, 30).map(card).join('')}</div></section>` : '';
+    const html = part('מוכנות לתיעוד', of('מוכנה')) + part('יצאו לדרך', of('נשלחה')) + part('הגיעו ללקוח', of('נמסרה'));
+    return `${h.top('תיעוד משלוחים')}${html || '<div class="empty"><b>אין משלוחים לתיעוד</b><p>הזמנה מופיעה כאן אחרי שמסיימים לארוז אותה.</p></div>'}`;
+  });
+
   // ---------- משלוח ----------
   App.view('ship', params => {
     const o = kit.orderOf(params.get('o'));

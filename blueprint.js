@@ -110,6 +110,20 @@ window.BLUEPRINT = {
         { id: 'method', label: 'איך שולם', type: 'select', options: ['מזומן', 'העברה', 'צ׳ק', 'ביט', 'אשראי'] },
         { id: 'original', label: 'אם שולם במטבע אחר: כמה ואיזה', type: 'text' },
         { id: 'photo', label: 'צילום אסמכתא', type: 'photo' }
+      ] },
+    // נראה במסך "חלקות וצפי קטיף" (plots.js), ולכן לא מופיע שוב ברשימה של "עוד"
+    { id: 'harvest', label: 'קטיף לפי חלקה', item: 'שנת קטיף', gender: 'f', icon: 'chart', hidden: true,
+      title: 'plot', subtitle: 'year',
+      fields: [
+        { id: 'plot', label: 'מגדל וחלקה', type: 'text', required: true },
+        { id: 'year', label: 'שנה, למשל 2025', type: 'text', required: true },
+        { id: 'r1', label: 'סבב קטיף 1, כמה לולבים', type: 'number' },
+        { id: 'r2', label: 'סבב קטיף 2, כמה לולבים', type: 'number' },
+        { id: 'r3', label: 'סבב קטיף 3, כמה לולבים', type: 'number' },
+        { id: 'r4', label: 'סבב קטיף 4, כמה לולבים', type: 'number' },
+        { id: 'r5', label: 'סבב קטיף 5, כמה לולבים', type: 'number' },
+        { id: 'r6', label: 'סבב קטיף 6, כמה לולבים', type: 'number' },
+        { id: 'notes', label: 'הערות', type: 'longtext' }
       ] }
   ],
   // תפריט: חמישה יעדים בטלפון. wide מופיע רק במחשב
@@ -127,6 +141,7 @@ window.BLUEPRINT = {
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
   more: [
+    { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
     { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'מה הוזמן, מה יש, מה יצא ומה נשאר, בכל יום' },
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
     { view: 'debts', label: 'חובות', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },

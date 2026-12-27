@@ -1,7 +1,7 @@
 // שומר את קבצי המערכת בטלפון, כדי שהיא תיפתח מהר גם עם קליטה חלשה.
 // הנתונים עצמם תמיד מגיעים מהענן.
-const CACHE = 'lulavei-kobin-v32';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'blueprint.js', 'config.js', 'custom.js', 'flow.js', 'summary.js', 'fx.js', 'words.js', 'order.html', 'icon-180.png', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'lulavei-kobin-v33';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'blueprint.js', 'config.js', 'custom.js', 'flow.js', 'summary.js', 'fx.js', 'plots.js', 'words.js', 'order.html', 'icon-180.png', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

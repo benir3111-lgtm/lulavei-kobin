@@ -33,6 +33,8 @@
 
   // ---------- אייקונים ----------
   const ICONS = {
+    truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.2 14.6A6.5 6.5 0 0 1 21.5 20"/>',
     wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
@@ -98,7 +100,7 @@
     const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4));
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.45 ? '#111111' : '#ffffff';
   }
-  const initials = s => /^הזמנה \d+$/.test(s || '') ? s.slice(6) : String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
+  const initials = s => /^(הזמנה|משאית) \d+$/.test(s || '') ? s.slice(6) : /^[A-Z]{1,3}\d+$/i.test(s || '') ? s : String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
   const T = id => BP.tables.find(t => t.id === id);
   const F = (t, id) => t.fields.find(f => f.id === id);
   const statusField = t => t.status ? F(t, t.status) : t.fields.find(f => f.type === 'status');
@@ -203,6 +205,7 @@
       const list = DB.rows[tableId] || (DB.rows[tableId] = []);
       const existing = list.find(r => r.id === row.id);
       const clean = { ...row, updated_at: now };
+      if (App.stamp) App.stamp(tableId, clean, existing);
       if (!clean.id) clean.id = uid();
       if (!existing) clean.created_at = clean.created_at || now;
       if (LIVE) {
@@ -301,13 +304,13 @@
   // מסכים מיוחדים שלא נכנסו לסרגל (מהשני והלאה) מופיעים בראש "עוד"
   const moreViews = () => BP.more;
   function navHtml(active) {
-    const items = BP.nav;
+    const items = role === 'packer' ? BP.nav.filter(i => ['loads', 'x-pack'].includes(i.key)).concat({ href: '#/t/pallets', icon: 'box', label: 'משטחים', key: 'pallets' }) : BP.nav;
     return `<nav class="nav" aria-label="ניווט">${items.map(i => `<a href="${i.href}" class="${i.key === active ? 'on' : ''}${i.wide ? ' wide' : ''}" aria-label="${esc(i.label)}">${icon(i.icon)}<span>${esc(i.label)}</span></a>`).join('')}</nav>`;
   }
   const topHtml = (title, sub, back) => `<header class="top">
       ${back ? `<a class="icon-btn" href="${back}" aria-label="חזרה">${icon('back')}</a>` : ''}
       <div class="top__title"><h1>${esc(title)}</h1>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
-      ${back ? '' : `<a class="avatar" href="#/settings" aria-label="הגדרות">${esc(initials(DB.settings.owner || BP.owner || 'א'))}</a>`}
+      ${back || role === 'packer' ? '' : `<a class="avatar" href="#/settings" aria-label="הגדרות">${esc(initials(DB.settings.owner || BP.owner || 'א'))}</a>`}
     </header>`;
   const fabHtml = t => t ? `<a class="fab" href="#/t/${t.id}/new">${icon('plus')}${esc(t.item)} ${g(t, 'חדש', 'חדשה')}</a>` : '';
 
@@ -375,7 +378,7 @@
     const body = mode === 'board' && sf
       ? `<div class="board">${optList(sf).map(o => { const col = sortRows(t, rows.filter(r => r[sf.id] === o.v)); return `<div class="col"><div class="col__head"><span class="dot" style="--c:var(--c-${o.color || 'gray'})"></span>${esc(o.v)}<em>${col.length}</em></div>${col.length ? col.map(r => itemHtml(t, r, true)).join('') : '<div class="empty">ריק</div>'}</div>`; }).join('')}</div>`
       : `<div class="list">${sorted.length ? sorted.map(r => itemHtml(t, r)).join('') : emptyHtml(t, all.length > 0)}</div>`;
-    return `${topHtml(t.label, `${all.length} ${all.length === 1 ? t.item : t.label}`)}
+    return `${topHtml(t.label, `${all.length} ${all.length === 1 ? t.item : t.many || t.label}`)}
       <div class="search">${icon('search')}<input type="search" data-search="${t.id}" value="${esc(q)}" placeholder="חיפוש ב${esc(t.label)}" aria-label="חיפוש"></div>
       ${sf && mode !== 'board' ? `<div class="chips"><button class="chip-btn ${fv ? '' : 'on'}" data-filter="${t.id}" data-v="">הכל <em>${rows.length}</em></button>${optList(sf).map(o => `<button class="chip-btn ${fv === o.v ? 'on' : ''}" data-filter="${t.id}" data-v="${esc(o.v)}"><span class="dot" style="--c:var(--c-${o.color || 'gray'})"></span>${esc(o.v)} <em>${counts[o.v]}</em></button>`).join('')}</div>` : ''}
       ${t.board && sf ? `<div class="toolbar"><small>${listRows.length} מוצגים</small><div class="seg-view"><button class="${mode === 'list' ? 'on' : ''}" data-mode="${t.id}" data-v="list">${icon('rows')}רשימה</button><button class="${mode === 'board' ? 'on' : ''}" data-mode="${t.id}" data-v="board">${icon('board')}לוח</button></div></div>` : ''}
@@ -542,13 +545,17 @@
   // ---------- ציור ----------
   function render() {
     if (App.derive) App.derive(DB.rows);
-    if (role === 'packer') { root.innerHTML = `<div class="app app--packer">${customViews.pack(new URLSearchParams(), helpers)}</div><div class="toast" role="status" aria-live="polite"><span></span><button hidden>ביטול</button></div>`; if (App.after) App.after(root); return; }
+    // עובד רואה רק קבלת סחורה, משטחים, אריזה ומשלוח
+    if (role === 'packer') {
+      const { parts: p } = parseRoute();
+      if (!((p[0] === 't' && ['loads', 'pallets'].includes(p[1]) && !(p[1] === 'pallets' && p[3])) || (p[0] === 'x' && ['pack', 'ship'].includes(p[1])))) history.replaceState(null, '', '#/x/pack');
+    }
     const { parts, params } = parseRoute();
     let html = '';
     let active = 'home';
     if (parts[0] === 't' && T(parts[1])) {
       const t = T(parts[1]);
-      active = BP.nav.some(n => n.key === t.id) ? t.id : 'more';
+      active = BP.nav.some(n => n.key === t.id) || role === 'packer' ? t.id : 'more';
       if (parts[2] === 'new') html = views.form(t, null, params);
       else if (parts[2] && parts[3] === 'edit') html = views.form(t, parts[2], params);
       else if (parts[2]) html = views.detail(t, parts[2]);
@@ -560,7 +567,7 @@
     else if (parts[0] === 'more') { active = 'more'; html = views.more(); }
     else html = views.home();
     const isForm = parts[2] === 'new' || parts[3] === 'edit';
-    root.innerHTML = `<div class="app">${html}</div>${isForm ? '' : navHtml(active)}<div class="toast" role="status" aria-live="polite"><span></span><button hidden>ביטול</button></div>`;
+    root.innerHTML = `<div class="app${role === 'packer' ? ' app--team' : ''}">${html}</div>${isForm ? '' : navHtml(active)}<div class="toast" role="status" aria-live="polite"><span></span><button hidden>ביטול</button></div>`;
     if (App.after) App.after(root);
     if (!PREVIEW) window.scrollTo(0, 0);
   }
@@ -770,7 +777,7 @@
     if (role === 'owner') await addRealLive();
   }
   async function pull() {
-    if (role === 'packer') { DB.rows = { packlist: await helpers.rpc('kobin_pack_list', { p_ws: ws.id }) }; return; }
+    if (role === 'packer') { const [packlist, flow] = await Promise.all([helpers.rpc('kobin_pack_list', { p_ws: ws.id }), helpers.rpc('kobin_flow_list', { p_ws: ws.id })]); DB.rows = { packlist, ...flow }; return; }
     const recs = await loadRecords();
     DB.rows = {};
     for (const t of BP.tables) DB.rows[t.id] = [];
@@ -779,7 +786,7 @@
   // הזמנות של סוחרים נכנסות בזמן שהמערכת פתוחה, ולכן מרעננים. לא באמצע מילוי טופס
   let pulling = false;
   async function refresh(force) {
-    const busy = root.querySelector('form.form') || document.activeElement?.matches('input:not([type=checkbox]), textarea, select');
+    const busy = root.querySelector('form.form, .ph .wait, .ph .fail') || document.querySelector('dialog[open]') || document.activeElement?.matches('input:not([type=checkbox]), textarea, select');
     if (!LIVE || pulling || document.hidden || (busy && !force)) return;
     pulling = true;
     try { await pull(); const y = scrollY; render(); scrollTo(0, y); } catch { /* ננסה שוב בפעם הבאה */ } finally { pulling = false; }

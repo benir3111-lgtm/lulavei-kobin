@@ -34,6 +34,8 @@
     .more { justify-self: start; min-height: 44px; background: none; border: 0; padding: 0 4px; font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; text-decoration: underline; } .more .en, .again .en, .opt .en { margin-inline-start: 6px; color: inherit; }
     .opt { padding: 0 16px; } .opt summary { min-height: 54px; display: flex; align-items: center; flex-wrap: wrap; font-weight: 700; cursor: pointer; } .opt .form { padding-bottom: 18px; }
     .send { position: sticky; bottom: 0; display: grid; gap: 8px; background: var(--bg, #F4F5F7); padding: 12px 0 14px; } .send p { margin: 0; text-align: center; } .send p:empty { display: none; } .sumup b { font-size: 18px; } .sumup .en { margin-inline-start: 8px; }
+    .go { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 4px 0 6px; padding: 0; } .my .go li { display: block; border: 0; padding: 0; text-align: center; font-size: 12.5px; line-height: 1.25; color: var(--muted); } .go li::before { content: ''; display: block; height: 7px; border-radius: 4px; background: var(--line); margin-bottom: 6px; } .go .ok::before { background: var(--accent); } .my .go .now { color: var(--accent); font-weight: 800; } .go small { display: block; font-size: 12px; } .go .en { display: block; margin: 0 !important; }
+    .got { grid-template-columns: minmax(0, 1fr); text-align: right; } .got textarea { width: 100%; } .got label.btn { cursor: pointer; } .got img { max-height: 180px; border-radius: 14px; justify-self: start; }
     .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; color: var(--muted); overflow-wrap: anywhere; } .who button { min-height: 44px; background: none; border: 0; font: inherit; text-decoration: underline; color: inherit; cursor: pointer; white-space: nowrap; }
   </style>
 </head>
@@ -86,15 +88,37 @@
     m.addEventListener('click', e => {
       if (e.target.closest('[data-out]')) { store('phone', ''); store('email', ''); store('link', ''); login(); }
       const tab = e.target.closest('[data-tab]'); if (tab) draw(tab.dataset.tab);
+      const got = e.target.closest('[data-got]'); if (got) receive(info.orders.find(o => o.id === got.dataset.got));
     });
+
+    // ---------- איפה ההזמנה עומדת ----------
+    const SAY = { 'חדשה': 'ממתינה לאישור', 'באריזה': 'בטיפול', 'נמסרה': 'התקבלה' }, STEPS = ['חדשה', 'אושרה', 'באריזה', 'מוכנה', 'נשלחה', 'נמסרה'];
+    const name = s => SAY[s] || s;
+    const path = o => { const at = STEPS.indexOf(o.status); return at < 0 ? '' : `<ol class="go">${STEPS.map((s, i) => { const t = i <= at && (o.times?.[s] || (i ? '' : o.created)); return `<li class="${i < at ? 'ok' : i === at ? 'ok now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${bi(name(s))}${t ? `<small>${new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</small>` : ''}</li>`; }).join('')}</ol>`; };
+    const small = file => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); ok(c.toDataURL('image/jpeg', 0.7)); }; i.onerror = no; i.src = URL.createObjectURL(file); });
+    function receive(o) {
+      let photo = '';
+      m.innerHTML = `<form class="card done got" novalidate><h2>${bi('קיבלתי את ההזמנה', 'I received the order')}</h2><p><b>${esc(o.number)}</b></p>
+        <label class="btn btn--ghost"><span>${bi('להוסיף תמונה (לא חובה)', 'Add a photo (optional)')}</span><input type="file" accept="image/*" hidden></label><div data-pic></div>
+        <div class="f"><label for="gn">${bi('הערה, אם משהו חסר או פגום', 'Note, if anything is missing or damaged')}</label><textarea id="gn" maxlength="500"></textarea></div>
+        <p class="err" role="alert"></p><button class="btn btn--primary" type="submit"><span>${bi('אישור קבלה', 'Confirm receipt')}</span></button><button class="btn btn--ghost" type="button" data-tab="mine"><span>${bi('חזרה', 'Back')}</span></button></form>`;
+      const form = m.querySelector('form'), err = form.querySelector('.err');
+      form.querySelector('input').onchange = async e => { if (!e.target.files[0]) return; try { photo = await small(e.target.files[0]); form.querySelector('[data-pic]').innerHTML = `<img alt="התמונה שנבחרה" src="${photo}">`; } catch { err.innerHTML = two('התמונה לא נפתחה. נסו תמונה אחרת.', 'Could not open this photo.'); } };
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); const b = form.querySelector('[type=submit]'); b.disabled = true; err.textContent = '';
+        try { if (DEMO) { o.status = 'נמסרה'; return draw('mine'); } await rpc('kobin_receive', { p_order: o.id, p_note: form.querySelector('textarea').value.trim(), p_photo: photo }); load('mine'); }
+        catch { b.disabled = false; err.innerHTML = two('האישור לא נשלח. בדקו את החיבור ונסו שוב.', 'Not sent, please try again.'); }
+      });
+      scrollTo(0, 0);
+    }
 
     // ---------- האזור האישי ----------
     function draw(tab) {
       const list = info.orders || [];
       m.innerHTML = `${info.customer ? `<h2 class="hi">${esc(info.customer)}</h2><div class="tabs">${[['new', 'הזמנה חדשה', 'New order'], ['mine', 'ההזמנות שלי', 'My orders']].map(([k, he, en]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${bi(he, en)}</button>`).join('')}</div>` : ''}<div id="b"></div>${foot()}`;
-      if (tab === 'mine') m.querySelector('#b').innerHTML = list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(o.status)}</span></header>
+      if (tab === 'mine') m.querySelector('#b').innerHTML = list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(name(o.status))}</span></header>${path(o)}
         <ul>${(o.lines || []).map(l => `<li><span>${bi(l.name)}</span><span>${l.nopack ? `${fmt(l.c)} קרטונים${l.u ? ` + ${fmt(l.u)}` : ''}` : `${fmt(l.n)} לולבים`}</span></li>`).join('')}</ul>
-        ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.tracking ? `<p>${bi('מוביל ומספר מעקב')}: <b>${esc(o.tracking)}</b></p>` : ''}
+        ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.shipBy ? `<p>${bi('יצא עם')}: <b>${bi(o.shipBy)}</b></p>` : ''}${o.tracking ? `<p>${bi('מוביל ומספר מעקב')}: <b>${esc(o.tracking)}</b></p>` : ''}${o.status === 'נשלחה' ? `<button class="btn btn--primary" type="button" data-got="${esc(o.id)}"><span>${bi('קיבלתי את ההזמנה')}</span></button>` : ''}
 </article>`).join('') || `<div class="empty"><b>${bi('עוד אין הזמנות', 'No orders yet')}</b></div>`;
       else orderForm(m.querySelector('#b'));
     }
@@ -167,10 +191,10 @@
     (() => {
       if (DEMO) {
         const G = ['לבן', 'ירוק', 'כסף 2', 'כסף', 'כתום', 'כשר', 'שחור'].map((name, i) => ({ id: 'g' + i, name, pack: 40 }));
-        info = { state: 'ok', email: 'dealer@example.com', customer: /^reg/.test(Q.get('preview')) ? null : 'סוחר לדוגמה', grades: G, orders: /^reg/.test(Q.get('preview')) ? [] : [{ number: 'הזמנה 104', status: 'אושרה', ship: '2026-12-24', delivery: 'איסוף עצמי', lines: [{ name: 'ירוק', c: 6, u: 0, n: 240 }, { name: 'כסף', c: 3, u: 10, n: 130 }] }, { number: 'הזמנה 103', status: 'חדשה', lines: [{ name: 'לבן', c: 2, u: 0, n: 80 }] }] };
+        info = { state: 'ok', email: 'dealer@example.com', customer: /^reg/.test(Q.get('preview')) ? null : 'סוחר לדוגמה', grades: G, orders: /^reg/.test(Q.get('preview')) ? [] : [{ id: 'x', number: 'הזמנה 105', status: 'נשלחה', created: '2026-12-20', times: { 'נשלחה': '2026-12-26' }, shipBy: 'מטוס', tracking: '114-0000 0000', delivery: 'משלוח לחו״ל', lines: [{ name: 'כסף', c: 10, u: 0, n: 350 }] }, { number: 'הזמנה 104', status: 'אושרה', ship: '2026-12-24', delivery: 'איסוף עצמי', lines: [{ name: 'ירוק', c: 6, u: 0, n: 240 }, { name: 'כסף', c: 3, u: 10, n: 130 }] }, { number: 'הזמנה 103', status: 'חדשה', lines: [{ name: 'לבן', c: 2, u: 0, n: 80 }] }] };
         return Q.get('preview') === 'login' ? login() : load(Q.get('preview') === 'mine' ? 'mine' : 'new');
       }
-      load();
+      load(/^#mine/.test(location.hash) ? 'mine' : 'new');
     })();
   })();
   </script>

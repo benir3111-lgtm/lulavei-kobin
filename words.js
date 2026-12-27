@@ -23,5 +23,12 @@ window.KOBIN_EN = {
   'הודעות ללקוח': 'Messages', 'ההזמנה אושרה': 'Order approved', 'ההזמנה יצאה': 'Order shipped', 'נשארה יתרה': 'Balance reminder', 'דף אריזה להדפסה': 'Print packing slip', 'הדפסה': 'Print',
   'נכנס': 'In', 'שמור להזמנות': 'Reserved', 'יצא': 'Out', 'פנוי למכירה': 'Available', 'בהזמנות חדשות': 'In new orders',
   'התחלת אריזה': 'Start packing', 'הכל ארוז': 'All packed', 'ההזמנה נשלחה': 'Mark shipped',
+  'קבלה': 'Receiving', 'קבלת סחורה': 'Receiving', 'משטחים': 'Pallets', 'ספקים': 'Suppliers', 'תיקוני מלאי': 'Stock corrections', 'תיקון מלאי': 'Correction', 'תיקון מלאי חדש': 'New correction', 'עריכת תיקון מלאי': 'Edit correction', 'ספק חדש': 'New supplier', 'עריכת ספק': 'Edit supplier',
+  'משאית': 'Truck', 'משאית חדשה': 'New truck', 'משאית הגיעה': 'Truck arrived', 'משטח': 'Pallet', 'משטח חדש': 'New pallet', 'עריכת משטח': 'Edit pallet', 'עריכת משאית': 'Edit truck', 'ספק': 'Supplier',
+  'הגיעה': 'Arrived', 'במיון': 'Sorting', 'המיון הסתיים': 'Sorted', 'איפה ממיינים': 'Sorting place', 'בשטח': 'In the field', 'אצלנו': 'At our place',
+  'צילום תעודת משלוח או קבלה': 'Delivery note or receipt', 'לפני המיון': 'Before sorting', 'מה לוקחים': 'What we take', 'צילום המשטח': 'Pallet photo', 'מה הגיע': 'What arrived', 'מגדל וחלקה': 'Grower & plot', 'תאריך קטיף': 'Harvest date', 'כמות': 'Quantity', 'חזרות': 'Returns', 'מחיר לפני מע״מ': 'Price before VAT', 'אורך': 'Length', 'רגיל': 'Regular', 'ארוך': 'Long',
+  'קוד המשטח': 'Pallet code', 'מה יש על המשטח': 'On the pallet', 'קרטון': 'Carton', 'חבילה': 'Bundle', 'כמה כאלה': 'How many', 'לולבים בכל אחד': 'Lulavim in each', 'למי מיועד': 'For whom', 'עוד שורה': 'Add line', 'מאיזו משאית': 'From truck', 'לולבים בחבילה': 'Per bundle',
+  'מסלול ההזמנה': 'Order progress', 'משלוח': 'Shipment', 'איך ההזמנה יוצאת': 'How it ships', 'אונייה': 'By sea', 'מטוס': 'By air', 'יצא עם': 'Shipped', 'צילומי המשלוח': 'Shipment photos', 'לתיעוד המשלוח': 'Record shipment', 'ההזמנה יצאה לדרך': 'Order is on its way', 'הלקוח קיבל': 'Customer received', 'מיון פתוח': 'Open sorting', 'סיום המיון': 'Finish sorting', 'מה יצא מהמיון': 'Sorting result',
+  'ממתינה לאישור': 'Waiting for approval', 'בטיפול': 'In progress', 'התקבלה': 'Received', 'קיבלתי את ההזמנה': 'I received the order',
   'העסק': 'Business', 'סגנון': 'Style', 'ייצוא לאקסל': 'Export to Excel', 'נתונים': 'Data', 'צוות': 'Team', 'להוספה למסך הבית': 'Add to home screen'
 };

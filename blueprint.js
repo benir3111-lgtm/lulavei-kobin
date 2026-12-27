@@ -14,7 +14,7 @@ window.BLUEPRINT = {
   cover: '',
   roles: [
     { id: 'owner', label: 'בעלי העסק', can: 'רואים ועורכים הכל, כולל מחירים, תשלומים וחובות' },
-    { id: 'member', label: 'עובד אריזה', can: 'רואה מה לארוז, לאן ומתי, ומעדכן שלב. בלי מחירים וחובות' },
+    { id: 'member', label: 'עובד', can: 'מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וחובות' },
     { id: 'dealer', label: 'סוחר', can: 'כותב מייל וטלפון, מזמין ורואה רק את ההזמנות שלו. בלי מחירים' }
   ],
   tables: [
@@ -30,6 +30,7 @@ window.BLUEPRINT = {
         { id: 'lines', label: 'כמות מכל רמה', type: 'lines' },
         { id: 'ship', label: 'תאריך יציאה', type: 'date' },
         { id: 'delivery', label: 'איך מגיע', type: 'select', options: ['איסוף עצמי', 'הובלה בארץ', 'משלוח לחו״ל'] },
+        { id: 'shipBy', label: 'יצא עם', type: 'select', options: ['אונייה', 'מטוס', 'הובלה בארץ', 'איסוף עצמי'], auto: true },
         { id: 'tracking', label: 'מוביל ומספר מעקב', type: 'text' },
         { id: 'total', label: 'סכום ההזמנה', type: 'money' },
         { id: 'balance', label: 'נשאר לתשלום', type: 'money' },
@@ -55,11 +56,42 @@ window.BLUEPRINT = {
       fields: [
         { id: 'name', label: 'שם הרמה', type: 'text', required: true },
         { id: 'pack', label: 'לולבים בקרטון', type: 'number' },
+        { id: 'bundle', label: 'לולבים בחבילה', type: 'number' },
         { id: 'price', label: 'מחיר בסיס ללולב', type: 'money' },
         { id: 'low', label: 'להתריע כשנשארו פחות מ', type: 'number' },
         { id: 'note', label: 'תיאור', type: 'text' }
       ] },
-    { id: 'intake', label: 'כניסת סחורה', item: 'כניסת סחורה', gender: 'f', icon: 'box',
+    { id: 'loads', label: 'קבלת סחורה', item: 'משאית', many: 'משאיות', gender: 'f', icon: 'truck',
+      title: 'number', subtitle: 'supplier', status: 'status', date: 'date',
+      fields: [
+        { id: 'number', label: 'מספר', type: 'text', auto: true },
+        { id: 'supplier', label: 'ספק', type: 'relation', table: 'suppliers', required: true },
+        { id: 'status', label: 'שלב', type: 'status', options: [{ v: 'הגיעה', color: 'red' }, { v: 'במיון', color: 'orange' }, { v: 'המיון הסתיים', color: 'green', done: true }] },
+        { id: 'date', label: 'תאריך', type: 'date' },
+        { id: 'place', label: 'איפה ממיינים', type: 'select', options: ['בשטח', 'אצלנו'] },
+        { id: 'docNo', label: 'מספר תעודה', type: 'text' },
+        { id: 'net', label: 'כמה לולבים התקבלו', type: 'number', auto: true },
+        { id: 'out', label: 'כמה יצאו מהמיון', type: 'number', auto: true },
+        { id: 'note', label: 'הערות', type: 'longtext' }
+      ] },
+    { id: 'pallets', label: 'משטחים', item: 'משטח', icon: 'box',
+      title: 'code', subtitle: 'summary', date: 'date',
+      fields: [
+        { id: 'code', label: 'קוד המשטח', type: 'text', required: true },
+        { id: 'load', label: 'מאיזו משאית', type: 'relation', table: 'loads' },
+        { id: 'summary', label: 'מה יש בו', type: 'text', auto: true },
+        { id: 'qty', label: 'כמה לולבים', type: 'number', auto: true },
+        { id: 'date', label: 'תאריך', type: 'date' },
+        { id: 'note', label: 'הערות', type: 'longtext' }
+      ] },
+    { id: 'suppliers', label: 'ספקים', item: 'ספק', icon: 'users',
+      title: 'name', subtitle: 'phone',
+      fields: [
+        { id: 'name', label: 'שם', type: 'text', required: true },
+        { id: 'phone', label: 'טלפון', type: 'phone' },
+        { id: 'notes', label: 'הערות', type: 'longtext' }
+      ] },
+    { id: 'intake', label: 'תיקוני מלאי', item: 'תיקון מלאי', icon: 'box',
       title: 'grade', subtitle: 'source', date: 'date', status: 'kind',
       fields: [
         { id: 'grade', label: 'רמה', type: 'relation', table: 'grades', required: true },
@@ -84,6 +116,7 @@ window.BLUEPRINT = {
   // תפריט: חמישה יעדים בטלפון. wide מופיע רק במחשב
   nav: [
     { href: '#/', icon: 'home', label: 'בית', key: 'home' },
+    { href: '#/t/loads', icon: 'truck', label: 'קבלה', key: 'loads' },
     { href: '#/t/orders', icon: 'list', label: 'הזמנות', key: 'orders' },
     { href: '#/x/pack', icon: 'box', label: 'אריזה', key: 'x-pack' },
     { href: '#/x/stock', icon: 'chart', label: 'מלאי', key: 'x-stock' },
@@ -98,9 +131,10 @@ window.BLUEPRINT = {
     { href: '#/settings', label: 'הגדרות', icon: 'settings', sub: 'שם, צבע, ייצוא לאקסל וצוות' }
   ],
   quick: [
+    { href: '#/t/loads/new', label: 'משאית הגיעה', icon: 'truck' },
+    { href: '#/t/pallets/new', label: 'משטח' },
     { href: '#/t/orders/new', label: 'הזמנה' },
     { href: '#/t/payments/new', label: 'תשלום' },
-    { href: '#/t/intake/new', label: 'כניסת סחורה' },
     { href: '#/t/customers/new', label: 'לקוח' }
   ],
   dashboard: {
@@ -119,6 +153,9 @@ window.BLUEPRINT = {
     { label: 'המלאי יורד לבד לפי ההזמנות, עם התראה כשרמה עומדת להיגמר', status: 'פעיל' },
     { label: 'סכום ההזמנה והיתרה מחושבים לבד', status: 'פעיל' },
     { label: 'הודעת וואטסאפ מוכנה: ההזמנה אושרה, יצאה, או נשארה יתרה', status: 'פעיל' },
+    { label: 'כל משטח שנרשם נכנס למלאי לבד, לפי סוג ואורך', status: 'פעיל' },
+    { label: 'כל שינוי שלב נרשם עם תאריך, שעה ומי עשה אותו', status: 'פעיל' },
+    { label: 'הלקוח רואה איפה ההזמנה עומדת, ומאשר שקיבל', status: 'פעיל' },
     { label: 'דף אריזה להדפסה לכל הזמנה', status: 'פעיל' }
   ],
   publicForms: ['orders'],
@@ -139,6 +176,14 @@ window.BLUEPRINT = {
       { id: 'o4', number: 'הזמנה 104', customer: 'c2', status: 'באריזה', ship: noShabbat(1), delivery: 'איסוף עצמי', currency: 'שקל', lines: [{ g: 'g2', c: 6, u: 0, k: 40, p: 45, d: true }, { g: 'g4', c: 3, u: 10, k: 40, p: 30 }] },
       { id: 'o5', number: 'הזמנה 105', customer: 'c6', status: 'מוכנה', ship: noShabbat(0), delivery: 'משלוח לחו״ל', currency: 'ליש״ט', lines: [{ g: 'g3', c: 12, u: 0, k: 40, p: 9, d: true }] },
       { id: 'o6', number: 'הזמנה 106', customer: 'c4', status: 'נמסרה', ship: noShabbat(-2), delivery: 'איסוף עצמי', currency: 'שקל', lines: [{ g: 'g5', c: 0, u: 80, k: 40, p: 20, d: true }] }
+    ],
+    suppliers: [{ id: 's1', name: 'ספק לדוגמה · הבקעה' }, { id: 's2', name: 'ספק לדוגמה · הצפון' }],
+    loads: [
+      { id: 'l2', number: 'משאית 2', supplier: 's2', status: 'הגיעה', date: noShabbat(0), place: 'אצלנו', items: [{ id: 'a', plot: 'חלקה לדוגמה 3', len: 'רגיל', qty: 760, ret: 0 }] },
+      { id: 'l1', number: 'משאית 1', supplier: 's1', status: 'במיון', date: noShabbat(-1), place: 'בשטח', docNo: '1001', items: [{ id: 'a', plot: 'חלקה לדוגמה 1', len: 'ארוך', qty: 1200, ret: 15 }, { id: 'b', plot: 'חלקה לדוגמה 2', len: 'רגיל', qty: 440, ret: 0 }], prices: { a: 25, b: 20 } }
+    ],
+    pallets: [
+      { id: 'pl1', code: 'K1', load: 'l1', date: noShabbat(0), lines: [{ g: 'g4', len: 'ארוך', t: 'קרטון', n: 20, k: 35, who: '' }, { g: 'g2', len: 'ארוך', t: 'קרטון', n: 5, k: 40, who: 'סוחר לדוגמה · לונדון' }, { g: 'g2', len: 'רגיל', t: 'חבילה', n: 6, k: 10, who: '' }] }
     ],
     intake: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'].map((grade, i) => ({ id: 'i' + i, grade, kind: 'כניסה', qty: 1000, date: noShabbat(-7), source: 'דוגמה' })),
     payments: [

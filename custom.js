@@ -40,7 +40,8 @@
   App.kpiDebt = () => debtTotals().map(([c, v]) => `<span class="cur ltr">${esc(money(v, c))}</span>`).join('') || '<span class="cur ltr">₪0</span>';
   function stock() {
     return rows('grades').map(g => {
-      const s = { g, in: 0, held: 0, out: 0, asked: 0 };
+      const s = { g, in: 0, held: 0, out: 0, asked: 0, long: 0 };
+      rows('pallets').forEach(p => (p.lines || []).filter(l => l.g === g.id).forEach(l => { const n = num(l.n) * num(l.k); s.in += n; if (l.len === 'ארוך') s.long += n; }));
       rows('intake').filter(i => i.grade === g.id).forEach(i => { s.in += (i.kind === 'פחת או תיקון' ? -1 : 1) * num(i.qty); });
       rows('orders').forEach(o => (o.lines || []).filter(l => l.g === g.id).forEach(l => {
         const n = unitsOf(l);
@@ -54,6 +55,7 @@
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
   App.linesText = ls => (ls || []).map(l => `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
+  App.kit = { stock, unitsOf, gradeName, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------
@@ -81,6 +83,7 @@
         <div class="statuses">${h.optList(sf).map(s => `<button style="--c:var(--c-${s.color})" class="${o.status === s.v ? 'on' : ''}" data-set-status="${esc(s.v)}" data-t="orders" data-id="${esc(o.id)}">${esc(s.v)}</button>`).join('')}</div>
       </section>
       ${warn.map(w => `<p class="demo-note">${esc(w)}</p>`).join('')}
+      ${App.track ? App.track(o) : ''}
       <div class="actions">${c.phone ? `<a class="action" href="tel:+${h.intl(c.phone)}">${icon('phone')}<span>חיוג</span></a><a class="action action--wa" href="${wa}" target="_blank" rel="noopener">${icon('chat')}<span>וואטסאפ</span></a>` : ''}
         <a class="action" href="#/t/orders/${esc(o.id)}/edit">${icon('edit')}<span>עריכה</span></a></div>
       <section class="card set"><h3>כמות מכל רמה</h3>
@@ -88,7 +91,7 @@
         <div class="sum"><div><span>סה״כ</span><b class="ltr">${esc(money(o.total, o.currency))}</b></div><div><span>שולם</span><b class="ltr">${esc(money(o.paid, o.currency))}</b></div><div class="due"><span>נשאר לתשלום</span><b class="ltr">${esc(money(o.balance, o.currency))}</b></div></div>
         <a class="btn btn--primary" href="#/t/payments/new?customer=${encodeURIComponent(o.customer)}&order=${encodeURIComponent(o.id)}&amount=${o.balance > 0 ? o.balance : ''}">${icon('plus')}<span>תשלום</span></a>
       </section>
-      <dl class="card fields">${f('ship', o.ship && h.relDay(o.ship))}${f('delivery', o.delivery)}${f('tracking', o.tracking)}${f('packNote', o.packNote)}${f('notes', o.notes)}</dl>
+      <dl class="card fields">${f('ship', o.ship && h.relDay(o.ship))}${f('delivery', o.delivery)}${f('shipBy', o.shipBy)}${f('tracking', o.tracking)}${f('packNote', o.packNote)}${f('notes', o.notes)}</dl>
       ${c.phone ? `<section class="card set"><h3>הודעות ללקוח</h3><p class="muted">ההודעה נפתחת מוכנה בוואטסאפ, ואתה שולח.</p>
         <div class="wa">${[['approved', 'ההזמנה אושרה'], ['shipped', 'ההזמנה יצאה']].concat(o.balance > 0 && counts(o) ? [['due', 'נשארה יתרה']] : []).map(([k, l]) => `<a class="btn btn--ghost btn--sm" href="${wa}?text=${encodeURIComponent(message(k, o, c))}" target="_blank" rel="noopener">${icon('chat')}<span>${l}</span></a>`).join('')}</div></section>` : ''}
       ${h.live ? `<section class="card set"><h3>מייל לסוחר</h3><div data-mail="${esc(o.id)}" data-has="${c.email ? 1 : ''}"></div></section>` : ''}
@@ -104,11 +107,11 @@
     const total = noPrice(o).length ? '' : (eng ? `Total: ${money(o.total, o.currency)}` : `סה״כ: ${money(o.total, o.currency)}`);
     const T = eng ? {
       approved: [`Hello ${who},`, `Order ${n} is approved:`, ls, total, date && `Ship date: ${date}`],
-      shipped: [`Hello ${who},`, `Order ${n} is on its way.`, ls, o.tracking && `Tracking: ${o.tracking}`],
+      shipped: [`Hello ${who},`, `Order ${n} is on its way${{ 'אונייה': ' by sea', 'מטוס': ' by air' }[o.shipBy] || ''}.`, ls, o.tracking && `Tracking: ${o.tracking}`, `When it arrives, please confirm here:\n${linkOf('')}`],
       due: [`Hello ${who},`, `A friendly reminder: the balance on order ${n} is ${money(o.balance, o.currency)}. Thank you.`]
     } : {
       approved: [`שלום ${who},`, `הזמנה ${n} אושרה:`, ls, total, date && `תאריך יציאה: ${date}`],
-      shipped: [`שלום ${who},`, `הזמנה ${n} יצאה לדרך.`, ls, o.tracking && `מוביל ומעקב: ${o.tracking}`],
+      shipped: [`שלום ${who},`, `הזמנה ${n} יצאה לדרך.`, ls, o.shipBy && `יצא עם: ${o.shipBy}`, o.tracking && `מוביל ומעקב: ${o.tracking}`, `כשזה מגיע, מאשרים כאן:\n${linkOf('')}`],
       due: [`שלום ${who},`, `תזכורת קטנה: בהזמנה ${n} נשארו לתשלום ${money(o.balance, o.currency)}. תודה רבה.`]
     };
     return T[kind].concat(sign).filter(Boolean).join('\n');
@@ -208,6 +211,7 @@
     return '';
   };
   App.beforeStatus = (t, o, v) => {
+    if (t === 'orders' && v === 'נשלחה' && !o.shipBy && ['אושרה', 'באריזה', 'מוכנה'].includes(o.status)) { location.hash = `#/x/ship?o=${o.id}`; return 'כאן מתעדים איך ההזמנה יוצאת'; }
     if (t !== 'orders' || v === 'חדשה' || v === 'בוטלה') return '';
     if (!(o.lines || []).length) return 'אין בהזמנה לולבים';
     if (noPack(o).length) return `קודם ממלאים כמה לולבים יש בקרטון: ${noPack(o).map(l => gradeName(l.g)).join(', ')}`;
@@ -221,15 +225,16 @@
     }
     return '';
   };
-  App.isUsed = (t, r) => t === 'grades' && rows('orders').some(o => (o.lines || []).some(l => l.g === r.id));
-  App.usedText = t => ({ customers: 'ללקוח הזה יש הזמנות או תשלומים, ולכן אי אפשר למחוק אותו', orders: 'להזמנה הזו יש תשלומים. במקום למחוק, מסמנים "בוטלה"', grades: 'הרמה הזו מופיעה בהזמנות או במלאי, ולכן אי אפשר למחוק אותה' }[t] || 'אי אפשר למחוק, כי יש רשומות שמחוברות לזה');
+  App.isUsed = (t, r) => t === 'grades' && [...rows('orders'), ...rows('pallets')].some(o => (o.lines || []).some(l => l.g === r.id));
+  App.usedText = t => ({ loads: 'למשאית הזו כבר נרשמו משטחים, ולכן אי אפשר למחוק אותה', suppliers: 'לספק הזה יש משאיות, ולכן אי אפשר למחוק אותו', customers: 'ללקוח הזה יש הזמנות או תשלומים, ולכן אי אפשר למחוק אותו', orders: 'להזמנה הזו יש תשלומים. במקום למחוק, מסמנים "בוטלה"', grades: 'הרמה הזו מופיעה בהזמנות או במלאי, ולכן אי אפשר למחוק אותה' }[t] || 'אי אפשר למחוק, כי יש רשומות שמחוברות לזה');
 
   // ---------- מלאי ----------
   const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${esc(s.g.name)}</h3><b class="ltr">${fmt(s.free)}</b></header><p>פנוי למכירה</p>
+    <p class="muted">יש במחסן עכשיו: <b>${fmt(s.in - s.out)}</b>${s.long ? ` · מהמשטחים שנכנסו, ארוכים: <b>${fmt(s.long)}</b>` : ''}</p>
     <dl><div><dt>נכנס</dt><dd>${fmt(s.in)}</dd></div><div><dt>שמור להזמנות</dt><dd>${fmt(s.held)}</dd></div><div><dt>יצא</dt><dd>${fmt(s.out)}</dd></div><div><dt>בהזמנות חדשות</dt><dd>${fmt(s.asked)}</dd></div></dl>
     ${s.asked > Math.max(0, s.free) ? `<p class="alert">בהזמנות החדשות ביקשו ${fmt(s.asked - Math.max(0, s.free))} יותר ממה שפנוי</p>` : ''}
-    <div class="wa"><a class="btn btn--ghost btn--sm" href="#/t/intake/new?grade=${encodeURIComponent(s.g.id)}&kind=${encodeURIComponent('כניסה')}">${icon('plus')}<span>כניסת סחורה</span></a><a class="btn btn--ghost btn--sm" href="#/t/grades/${esc(s.g.id)}/edit">${icon('edit')}<span>עריכה</span></a></div></article>`;
-  App.view('stock', () => `${h.top('מלאי')}<p class="muted">המלאי יורד לבד כשהזמנה עוברת ל"אושרה".</p>
+    <div class="wa"><a class="btn btn--ghost btn--sm" href="#/t/intake/new?grade=${encodeURIComponent(s.g.id)}&kind=${encodeURIComponent('כניסה')}">${icon('plus')}<span>תיקון מלאי</span></a><a class="btn btn--ghost btn--sm" href="#/t/grades/${esc(s.g.id)}/edit">${icon('edit')}<span>עריכה</span></a></div></article>`;
+  App.view('stock', () => `${h.top('מלאי')}<p class="muted">המלאי עולה לבד מכל משטח שנרשם, ויורד לבד כשהזמנה עוברת ל"אושרה".</p>
     ${rows('grades').some(g => !num(g.pack)) ? `<p class="demo-note">ברמות ${esc(rows('grades').filter(g => !num(g.pack)).map(g => g.name).join(', '))} עוד לא כתוב כמה לולבים יש בקרטון. לוחצים על "עריכה" וממלאים פעם אחת.</p>` : ''}
     <div class="stocks">${stock().map(stockCard).join('')}</div><a class="btn btn--ghost" style="margin-top:14px" href="#/t/grades/new">${icon('plus')}<span>רמה חדשה</span></a>`);
   App.homeExtra = () => {
@@ -254,7 +259,7 @@
         return `<article class="card pack"><header><div><h3>${esc(o.number)}</h3><p>${esc([o.name, o.city].filter(Boolean).join(' · '))}</p></div><div class="pack__when"><b class="${late ? 'late' : ''}">${o.ship ? esc(h.relDay(o.ship)) : 'בלי תאריך'}</b>${h.statusChip(h.statusField(h.table('orders')), o.status)}</div></header>
           ${o.delivery ? `<p class="muted"><span>${esc(o.delivery)}</span>${o.address ? ' · ' + esc(o.address) : ''}</p>` : ''}${o.note ? `<p class="demo-note">${esc(o.note)}</p>` : ''}
           <div class="checks">${o.lines.map((l, i) => `<label><input type="checkbox" data-pack-line="${i}" data-id="${esc(o.id)}" ${l.d ? 'checked' : ''}><b><span>${esc(l.name)}</span></b><span>${esc(lineText(l))}</span><em class="ltr">${fmt(l.n)}</em></label>`).join('')}</div>
-          <button class="btn btn--primary" data-act="next" data-id="${esc(o.id)}" data-v="${next[0]}" ${blocked ? 'disabled' : ''}><span>${next[1]}</span></button></article>`;
+          ${o.status === 'מוכנה' ? `<a class="btn btn--primary" href="#/x/ship?o=${encodeURIComponent(o.id)}">${icon('truck')}<span>לתיעוד המשלוח</span></a>` : `<button class="btn btn--primary" data-act="next" data-id="${esc(o.id)}" data-v="${next[0]}" ${blocked ? 'disabled' : ''}><span>${next[1]}</span></button>`}</article>`;
       }).join('') || '<div class="empty"><b>אין מה לארוז</b>כאן יופיעו הזמנות אחרי שהן מאושרות.</div>'}</div>${h.role === 'packer' && h.live ? `<section class="card set">${pwCard}</section>` : ''}`;
   });
   async function packUpdate(id, status, lineIndex, done) {
@@ -317,14 +322,14 @@
   // ---------- הגדרות: צוות ----------
   const pwCard = '<h3>סיסמה לכניסה</h3><p class="muted">קובעים פעם אחת, ואז נכנסים בלי לחכות לקישור במייל.</p><form data-pw class="wa"><input type="password" autocomplete="new-password" minlength="8" required dir="ltr" placeholder="לפחות 8 תווים" aria-label="סיסמה חדשה" class="pw"><button class="btn btn--primary btn--sm">שמירה</button></form>';
   App.settingsExtra = () => local
-    ? '<button class="btn btn--ghost" data-act="packer">לראות את המערכת כמו עובד אריזה</button>'
-    : pwCard + '<h3>צוות</h3><p class="muted">בעלים רואה הכל. עובד אריזה רואה רק מה לארוז, בלי מחירים וחובות.</p><div data-team></div><form data-team-add class="form"><div class="f"><label for="tm">המייל של איש הצוות</label><input id="tm" type="email" dir="ltr" required></div><div class="wa"><button class="btn btn--primary btn--sm" value="member">הוספת עובד אריזה</button><button class="btn btn--ghost btn--sm" value="owner">הוספת בעלים</button></div></form>';
+    ? '<button class="btn btn--ghost" data-act="packer">לראות את המערכת כמו עובד</button>'
+    : pwCard + '<h3>צוות</h3><p class="muted">בעלים רואה הכל. עובד מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וחובות.</p><div data-team></div><form data-team-add class="form"><div class="f"><label for="tm">המייל של איש הצוות</label><input id="tm" type="email" dir="ltr" required></div><div class="wa"><button class="btn btn--primary btn--sm" value="member">הוספת עובד</button><button class="btn btn--ghost btn--sm" value="owner">הוספת בעלים</button></div></form>';
   async function drawTeam() {
     const box = root.querySelector('[data-team]:empty');
     if (!box || !h.sb) return;
     box.textContent = 'טוען...';
     const { data, error } = await h.sb.from('members').select('email, role').eq('workspace_id', h.ws.id);
-    box.innerHTML = error ? 'הצוות לא נטען' : data.map(m => `<div class="ln"><span><b class="ltr">${esc(m.email)}</b><small>${m.role === 'owner' ? 'בעלים' : 'עובד אריזה'}</small></span>${m.role === 'owner' ? '' : `<button class="btn btn--danger btn--sm" data-act="unteam" data-v="${esc(m.email)}">הסרה</button>`}</div>`).join('');
+    box.innerHTML = error ? 'הצוות לא נטען' : data.map(m => `<div class="ln"><span><b class="ltr">${esc(m.email)}</b><small>${m.role === 'owner' ? 'בעלים' : 'עובד'}</small></span>${m.role === 'owner' ? '' : `<button class="btn btn--danger btn--sm" data-act="unteam" data-v="${esc(m.email)}">הסרה</button>`}</div>`).join('');
   }
   if (h.live) new MutationObserver(() => { drawTeam(); drawMail(); }).observe(root, { childList: true });
   // מה נשלח לסוחר במייל על ההזמנה הזו
@@ -336,7 +341,7 @@
     let list;
     try { list = await h.rpc('kobin_mail_info', { p_order: box.dataset.mail, p_again: !!again }); } catch { box.innerHTML = '<p class="muted">מצב המיילים לא נטען.</p>'; return; }
     const say = x => x.status === 'sent' ? 'נשלח' : x.status === 'error' ? (x.error === 'not configured' ? 'לא נשלח: תיבת המייל השולחת עוד לא חוברה' : 'לא נשלח. כדאי לבדוק את הכתובת ולשלוח שוב') : Date.now() - new Date(x.at) > 120000 ? 'לא נשלח: השירות לא ענה. אפשר לשלוח שוב' : 'בדרך';
-    box.innerHTML = (list.map(x => `<div class="ln"><span><b>${x.kind === 'approved' ? 'ההזמנה אושרה' : 'ההזמנה התקבלה'}</b><small>${say(x)}${x.to ? ` · <span class="ltr">${esc(x.to)}</span>` : ''}</small></span></div>`).join('') || '<p class="muted">עוד לא נשלח מייל.</p>') + '<button class="btn btn--ghost btn--sm" data-act="mail"><span>שליחה עכשיו</span></button>';
+    box.innerHTML = (list.map(x => `<div class="ln"><span><b>${x.kind === 'shipped' ? 'ההזמנה יצאה' : x.kind === 'approved' ? 'ההזמנה אושרה' : 'ההזמנה התקבלה'}</b><small>${say(x)}${x.to ? ` · <span class="ltr">${esc(x.to)}</span>` : ''}</small></span></div>`).join('') || '<p class="muted">עוד לא נשלח מייל.</p>') + '<button class="btn btn--ghost btn--sm" data-act="mail"><span>שליחה עכשיו</span></button>';
   }
   root.addEventListener('submit', async e => {
     if (!e.target.closest('[data-pw]')) return;

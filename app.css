@@ -434,7 +434,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .slip { padding: 24px; background: #fff; color: #000; border: 1px solid var(--line); display: grid; gap: 18px; }
 .slip header { display: flex; justify-content: space-between; border-bottom: 3px solid var(--accent); padding-bottom: 12px; } .slip small { display: block; }
 .slip table { width: 100%; border-collapse: collapse; } .slip th, .slip td { border: 1px solid #999; padding: 9px 6px; text-align: center; font-size: 14px; }
-@media (max-width: 959px) { .nav .wide { display: none; } .nav { gap: 0; padding-inline: 4px; } .nav a { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 11px; } .nav a .en { font-size: 9px; } }
+@media (max-width: 959px) { .nav .wide { display: none; } .nav { gap: 0; padding-inline: 4px; } .nav a { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 11px; align-content: start; } .fab { bottom: calc(108px + env(safe-area-inset-bottom)); } .app { padding-bottom: calc(180px + env(safe-area-inset-bottom)); } .nav a .en { font-size: 9px; } }
 .sort__h { display: block; color: inherit; text-decoration: none; } .sort__h b { display: block; font-size: 19px; } .sort__h span { color: var(--muted); }
 .sort__bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 12px; } .sort__bar i { display: block; height: 100%; background: var(--accent); }
 .sort p { margin-top: 8px; font-weight: 700; } .sort .btn-row { margin-top: 12px; flex-wrap: wrap; } .sort .btn { flex: 1 1 100%; }

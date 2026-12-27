@@ -417,6 +417,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .f .gl input { min-height: 48px; padding: 6px; text-align: center; border-radius: 12px; }
 .gl small { grid-column: 1 / -1; color: var(--muted); } .gl small:empty { display: none; }
 .stocks, .packs { display: grid; gap: 12px; margin-top: 14px; }
+.stocks { grid-auto-flow: column; grid-auto-columns: min(84%, 360px); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin-inline: -16px; padding: 4px 16px 22px; scroll-padding-inline: 16px; -webkit-overflow-scrolling: touch; } .stocks > .stock { scroll-snap-align: start; align-content: start; }
 .stock, .pack, .debt { padding: 16px; display: grid; gap: 12px; }
 .stock header, .pack header, .debt > a { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .stock header b { font-size: 32px; line-height: 1; font-weight: 800; } .stock header + p { margin-top: -10px; text-align: left; font-size: 13.5px; color: var(--muted); }
@@ -440,7 +441,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .sort__bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 12px; } .sort__bar i { display: block; height: 100%; background: var(--accent); }
 .sort p { margin-top: 8px; font-weight: 700; } .sort .btn-row { margin-top: 12px; flex-wrap: wrap; } .sort .btn { flex: 1 1 100%; }
 .sort { min-width: 0; } .section > .chip-btn { margin-top: 12px; }
-@media (min-width: 960px) { .stocks, .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a .en { display: inline; margin-inline-start: 6px; } .nav a { text-align: right; } .app--packer { margin: 0 auto; } }
+@media (min-width: 960px) { .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a .en { display: inline; margin-inline-start: 6px; } .nav a { text-align: right; } .app--packer { margin: 0 auto; } }
 @media print { .nav, .top, .no-print, .toast { display: none !important; } .app { padding: 0; margin: 0; max-width: none; } .slip { border: 0; } html, body { background: #fff; } }
 .top__title h1 .en, .stock header + p .en { display: block; margin: 0; line-height: 1.2; }
 .stock header + p { justify-self: end; margin-top: -6px; }

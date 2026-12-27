@@ -229,6 +229,11 @@
   App.usedText = t => ({ loads: 'למשאית הזו כבר נרשמו משטחים, ולכן אי אפשר למחוק אותה', suppliers: 'לספק הזה יש משאיות, ולכן אי אפשר למחוק אותו', customers: 'ללקוח הזה יש הזמנות או תשלומים, ולכן אי אפשר למחוק אותו', orders: 'להזמנה הזו יש תשלומים. במקום למחוק, מסמנים "בוטלה"', grades: 'הרמה הזו מופיעה בהזמנות או במלאי, ולכן אי אפשר למחוק אותה' }[t] || 'אי אפשר למחוק, כי יש רשומות שמחוברות לזה');
 
   // ---------- מלאי ----------
+  // הכרטיסים נגללים לרוחב. המקום נשמר גם כשהמסך מתעדכן לבד
+  let stockAt = 0;
+  document.addEventListener('scroll', e => { if (e.target.classList?.contains('stocks')) stockAt = e.target.scrollLeft; }, true);
+  const afterText = App.after;
+  App.after = el => { afterText(el); const s = document.querySelector('.stocks'); if (!s) stockAt = 0; else if (stockAt) s.scrollLeft = stockAt; };
   const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${esc(s.g.name)}</h3><b class="ltr">${fmt(s.free)}</b></header><p>פנוי למכירה</p>
     <p class="muted">יש במחסן עכשיו: <b>${fmt(s.in - s.out)}</b>${s.long ? ` · מהמשטחים שנכנסו, ארוכים: <b>${fmt(s.long)}</b>` : ''}</p>
     <dl><div><dt>נכנס</dt><dd>${fmt(s.in)}</dd></div><div><dt>שמור להזמנות</dt><dd>${fmt(s.held)}</dd></div><div><dt>יצא</dt><dd>${fmt(s.out)}</dd></div><div><dt>בהזמנות חדשות</dt><dd>${fmt(s.asked)}</dd></div></dl>
@@ -236,7 +241,7 @@
     <div class="wa"><a class="btn btn--ghost btn--sm" href="#/t/intake/new?grade=${encodeURIComponent(s.g.id)}&kind=${encodeURIComponent('כניסה')}">${icon('plus')}<span>תיקון מלאי</span></a><a class="btn btn--ghost btn--sm" href="#/t/grades/${esc(s.g.id)}/edit">${icon('edit')}<span>עריכה</span></a></div></article>`;
   App.view('stock', () => `${h.top('מלאי')}<p class="muted">המלאי עולה לבד מכל משטח שנרשם, ויורד לבד כשהזמנה עוברת ל"אושרה".</p>
     ${rows('grades').some(g => !num(g.pack)) ? `<p class="demo-note">ברמות ${esc(rows('grades').filter(g => !num(g.pack)).map(g => g.name).join(', '))} עוד לא כתוב כמה לולבים יש בקרטון. לוחצים על "עריכה" וממלאים פעם אחת.</p>` : ''}
-    <div class="stocks">${stock().map(stockCard).join('')}</div><a class="btn btn--ghost" style="margin-top:14px" href="#/t/grades/new">${icon('plus')}<span>רמה חדשה</span></a>`);
+    <div class="stocks" tabindex="0" role="group" aria-label="מלאי לפי סוג, גלילה לרוחב">${stock().map(stockCard).join('')}</div><a class="btn btn--ghost" style="margin-top:14px" href="#/t/grades/new">${icon('plus')}<span>רמה חדשה</span></a>`);
   App.homeExtra = () => {
     const low = stock().filter(s => s.low);
     return low.length ? `<section class="section"><div class="section__head"><h2>המלאי עומד להיגמר</h2><a href="#/x/stock"><span>מלאי</span></a></div><div class="quick">${low.map(s => `<a class="chip-btn" href="#/x/stock"><span class="dot" style="--c:var(--c-red)"></span><span>${esc(s.g.name)}</span> <b class="ltr">${fmt(s.free)}</b></a>`).join('')}</div></section>` : '';

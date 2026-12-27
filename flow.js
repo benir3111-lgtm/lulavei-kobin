@@ -12,7 +12,7 @@
   const owner = () => h.role !== 'packer';
   const VAT = 1.18;
   const today = () => new Date().toLocaleDateString('sv-SE');
-  const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const when = iso => App.full(iso);
   const supplier = l => byId('suppliers', l.supplier)?.name || '';
   const qtyOf = ls => (ls || []).reduce((a, l) => a + int(l.n) * int(l.k), 0);
   const typeName = l => `${kit.gradeName(l.g)}${l.len === 'ארוך' ? ' ארוך' : ''}`;
@@ -151,7 +151,7 @@
     const by = {}; ps.forEach(p => (p.lines || []).forEach(x => { const k = typeName(x); by[k] = (by[k] || 0) + int(x.n) * int(x.k); }));
     const pct = n => l.net ? ` (${Math.round(n / l.net * 1000) / 10}%)` : '';
     return `${h.top(l.number, '', '#/t/loads')}
-      <section class="card detail-hero"><h2>${esc(supplier(l) || 'ספק')}</h2><p>${esc([l.date && h.relDay(l.date), l.place && `מיון ${l.place}`, l.docNo && `תעודה ${l.docNo}`].filter(Boolean).join(' · '))}</p>
+      <section class="card detail-hero"><h2>${esc(supplier(l) || 'ספק')}</h2><p>${esc([`הגיעה ${App.moment(l)}`, l.place && `מיון ${l.place}`, l.docNo && `תעודה ${l.docNo}`].filter(Boolean).join(' · '))}</p>
         <div class="statuses">${h.optList(h.statusField(h.table('loads'))).map(s => `<button style="--c:var(--c-${s.color})" class="${l.status === s.v ? 'on' : ''}" data-load-status="${esc(s.v)}" data-id="${esc(l.id)}">${esc(s.v)}</button>`).join('')}</div></section>
       ${l.doc?.length ? '' : '<p class="demo-note">עוד לא צולמה תעודת משלוח או קבלה.</p>'}
       <div data-load-photos="${esc(l.id)}"><section class="card set"><h3>צילום תעודת משלוח או קבלה</h3>${photos('doc', l.doc)}</section>
@@ -188,7 +188,7 @@
   };
   App.over['pallets/detail'] = p => {
     const l = byId('loads', p.load);
-    return `${h.top(`משטח ${p.code}`, '', l ? `#/t/loads/${esc(l.id)}` : '#/t/pallets')}<section class="card detail-hero"><h2>${fmt(p.qty)} לולבים</h2><p>${esc([l && `${l.number}, ${supplier(l)}`, p.date && h.relDay(p.date)].filter(Boolean).join(' · '))}</p></section>
+    return `${h.top(`משטח ${p.code}`, '', l ? `#/t/loads/${esc(l.id)}` : '#/t/pallets')}<section class="card detail-hero"><h2>${fmt(p.qty)} לולבים</h2><p>${esc([l && `${l.number}, ${supplier(l)}`, App.moment(p)].filter(Boolean).join(' · '))}</p></section>
       <section class="card set"><h3>צילום המשטח</h3>${photos('photos', p.photos, false)}</section>
       <section class="card set"><h3>מה יש על המשטח</h3><div class="lines">${(p.lines || []).map(x => `<div class="ln"><span class="g"><b>${esc(typeName(x))}</b>${x.who ? `<small>עבור ${esc(x.who)}</small>` : ''}</span><span>${esc(boxText(int(x.n), x.t))}${x.t === 'בודדים' ? '' : `, ${fmt(int(x.k))} בכל אחד`}</span><strong>${fmt(int(x.n) * int(x.k))}</strong></div>`).join('')}</div></section>
       ${p.note ? `<dl class="card fields"><div><dt>הערות</dt><dd class="long">${esc(p.note)}</dd></div></dl>` : ''}
@@ -200,7 +200,7 @@
     const all = rows('loads'), now = all.filter(l => l.status === 'במיון'), wait = all.filter(l => l.status === 'הגיעה'), ps = rows('pallets');
     const card = l => {
       const k = ps.filter(p => p.load === l.id).length, pct = l.net ? Math.min(100, Math.round(l.out / l.net * 100)) : 0;
-      return `<article class="card set sort"><a class="sort__h" href="#/t/loads/${esc(l.id)}"><b>${esc(l.number)}</b><span>${esc([supplier(l), l.place, l.date && h.relDay(l.date)].filter(Boolean).join(' · '))}</span></a>
+      return `<article class="card set sort"><a class="sort__h" href="#/t/loads/${esc(l.id)}"><b>${esc(l.number)}</b><span>${esc([supplier(l), l.place, App.moment(l)].filter(Boolean).join(' · '))}</span></a>
         ${l.net ? `<div class="sort__bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ''}
         <p>${l.net ? `מוינו ${fmt(l.out)} מתוך ${fmt(l.net)} לולבים` : `מוינו ${fmt(l.out)} לולבים`}${k ? ` · ${k === 1 ? 'משטח אחד' : `${k} משטחים`}` : ''}${l.back ? ` · חזרו ${fmt(l.back)}` : ''}</p>${l.net && l.out > l.net ? '<p class="alert">נרשמו יותר לולבים ממה שהגיע. כדאי לבדוק את הכמויות.</p>' : ''}
         <div class="btn-row"><a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${k ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}${App.retLink ? App.retLink(`load=${encodeURIComponent(l.id)}`) : ''}</div></article>`;
@@ -238,7 +238,7 @@
     const card = o => {
       const c = byId('customers', o.customer), sent = (o.log || []).filter(x => x.v === 'נשלחה').pop(), pics = o.shipPhotos?.length, go = `#/x/ship?o=${encodeURIComponent(o.id)}`;
       return `<article class="card set sort"><a class="sort__h" href="${owner() ? `#/t/orders/${esc(o.id)}` : go}"><b>${esc(o.number)}</b><span>${esc([o.name || c?.name, o.city || c?.city].filter(Boolean).join(' · '))}</span></a>
-        ${o.status === 'מוכנה' ? '' : `<p>${esc([o.shipBy, o.tracking, sent && when(sent.at)].filter(Boolean).join(' · ') || 'בלי פרטי משלוח')}</p>${pics ? photos('ship', o.shipPhotos, false) : '<p class="alert">אין צילום של המשלוח</p>'}`}
+        ${o.status === 'מוכנה' ? ((o.log || []).some(x => x.v === 'מוכנה') ? `<p>מוכנה מאז ${esc(when((o.log || []).filter(x => x.v === 'מוכנה').pop().at))}</p>` : '') : `<p>${esc([sent && `יצאה ${when(sent.at)}`, o.shipBy, o.tracking].filter(Boolean).join(' · ') || 'בלי פרטי משלוח')}</p>${pics ? photos('ship', o.shipPhotos, false) : '<p class="alert">אין צילום של המשלוח</p>'}`}
         ${o.received ? `<p>הלקוח קיבל · ${esc(when(o.received.at))}</p>` : ''}
         ${o.status === 'נמסרה' ? '' : `<div class="btn-row"><a class="btn ${o.status === 'מוכנה' ? 'btn--primary' : 'btn--ghost'}" href="${go}">${icon('camera')}<span>${o.status === 'מוכנה' ? 'לתיעוד המשלוח' : 'פרטי המשלוח'}</span></a></div>`}</article>`;
     };
@@ -258,7 +258,7 @@
     const card = o => {
       const c = byId('customers', o.customer), sent = sentAt(o), got = gotAt(o);
       return `<article class="card set sort"><a class="sort__h" href="#/t/orders/${esc(o.id)}"><b>${esc(o.number)}</b><span>${esc([c?.name, c?.city].filter(Boolean).join(' · '))}</span></a>
-        <p>${esc(['יצאה לדרך', o.shipBy, o.tracking, sent && when(sent)].filter(Boolean).join(' · '))}</p>
+        <p>${esc([`יצאה לדרך ${sent ? when(sent) : ''}`.trim(), o.shipBy, o.tracking].filter(Boolean).join(' · '))}</p>
         ${o.status === 'נשלחה' ? ask(o, c)
           : `<p><b>${o.received ? 'הלקוח אישר שקיבל' : 'סומן אצלנו שהתקבל'}</b>${got ? ` · ${esc(when(got))}` : ''}${o.received?.note ? `<br>${esc(o.received.note)}` : ''}</p>${o.received?.photo ? `<button class="btn btn--ghost btn--sm" data-receipt="${esc(o.id)}">${icon('camera')}<span>התמונה של הלקוח</span></button>` : ''}`}</article>`;
     };
@@ -282,6 +282,7 @@
   // ---------- מסלול ההזמנה, בכרטיס של הבעלים ----------
   App.track = o => {
     const last = {}; (o.log || []).forEach(x => { last[x.v] = x; });
+    if (!last['חדשה'] && o.created_at) last['חדשה'] = { at: o.created_at };
     const steps = ['חדשה', 'אושרה', 'באריזה', 'מוכנה', 'נשלחה', 'נמסרה'], at = steps.indexOf(o.status);
     return `<section class="card set"><h3>מסלול ההזמנה</h3>${o.status === 'בוטלה' ? '<p class="muted">ההזמנה בוטלה.</p>' : `<ol class="track">${steps.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${s}</b><span>${i <= at && last[s] ? `${esc(when(last[s].at))}${last[s].by ? ` · <bdi>${esc(last[s].by)}</bdi>` : ''}` : ''}</span></li>`).join('')}</ol>`}
       ${o.shipPhotos?.length ? `<b>צילומי המשלוח</b>${photos('ship', o.shipPhotos, false)}` : ''}

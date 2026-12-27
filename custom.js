@@ -13,6 +13,14 @@
   const OPEN = ['אושרה', 'באריזה', 'מוכנה'], OUT = ['נשלחה', 'נמסרה'];
   const counts = o => OPEN.includes(o.status) || OUT.includes(o.status); // רק הזמנה שאושרה נחשבת לחוב ולמלאי
 
+  // ---------- תאריך ושעה ----------
+  // הרגע המדויק שבו כל דבר נרשם. אם התאריך של הרשומה שונה מיום הרישום, מציגים את שניהם
+  const full = t => { const d = new Date(t); return !t || isNaN(d) ? '' : /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(t + 'T12:00').toLocaleDateString('he-IL') : d.toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const lastAt = (r, s) => (r.log || []).filter(x => x.v === s).pop()?.at || '';
+  App.full = full;
+  App.moment = r => { const c = r.created_at; return !c ? full(r.date) : !r.date || r.date === new Date(c).toLocaleDateString('sv-SE') ? full(c) : `${full(r.date)}, נרשם ${full(c)}`; };
+  App.itemNote = (t, r) => t === 'orders' ? (x => x ? `${r.status} · ${x}` : '')(r.status === 'נמסרה' && r.received ? full(r.received.at) : full(lastAt(r, r.status) || (r.status === 'חדשה' ? r.created_at : ''))) : ['loads', 'pallets', 'payments', 'intake'].includes(t) ? App.moment(r) : '';
+
   // ---------- חישובים ----------
   const packOf = l => num(l.k) || num(byId('grades', l.g)?.pack) || 0;
   const unitsOf = l => num(l.c) * packOf(l) + num(l.u);

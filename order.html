@@ -111,7 +111,7 @@
     const SAY = { 'חדשה': 'ממתינה לאישור', 'באריזה': 'בטיפול', 'נמסרה': 'התקבלה' }, STEPS = ['חדשה', 'אושרה', 'באריזה', 'מוכנה', 'נשלחה', 'נמסרה'];
     const name = s => SAY[s] || s;
     const NOW = { 'חדשה': ['קיבלנו את ההזמנה, והיא מחכה לאישור שלנו', 'We got your order and will approve it soon'], 'אושרה': ['ההזמנה אושרה ומחכה לאריזה', 'Approved, waiting to be packed'], 'באריזה': ['אורזים עכשיו את ההזמנה שלך', 'We are packing your order'], 'מוכנה': ['ההזמנה ארוזה ומוכנה לצאת', 'Packed and ready to ship'], 'נשלחה': ['ההזמנה בדרך אליך', 'On its way to you'], 'נמסרה': ['ההזמנה הגיעה אליך', 'Delivered to you'], 'בוטלה': ['ההזמנה בוטלה', 'Cancelled'] };
-    const at = t => /T\d/.test(t) ? new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+    const at = t => /T\d/.test(t) ? new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : new Date(t).toLocaleDateString('he-IL');
     const way = o => [o.shipBy ? `<span>${bi('יצא עם')}: <b>${bi(o.shipBy)}</b></span>` : '', o.tracking ? `<span>${bi('מוביל ומספר מעקב')}: <b><bdi>${esc(o.tracking)}</bdi></b></span>` : ''].join('');
     const path = o => {
       const i0 = STEPS.indexOf(o.status), say = NOW[o.status];

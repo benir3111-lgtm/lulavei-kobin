@@ -20,7 +20,7 @@
 
   // ---------- המסך ----------
   const what = r => [r.prod, r.reason].filter(Boolean).join(' · ');
-  const line = (r, btn) => `<div class="ret"><a href="#/t/returns/${esc(r.id)}/edit"><b>${fmt(int(r.qty))} לולבים</b><span class="ret__k ${r.kind === DRY ? 'dry' : ''}">${esc(r.kind)}</span><small>${esc([what(r), custName(r) && `לקוח: ${custName(r)}`, byId('orders', r.order)?.number].filter(Boolean).join(' · '))}</small><small>${esc([loadOf(r)?.number, itemOf(r)?.plot, day(r.date)].filter(Boolean).join(' · '))}</small></a>${btn}</div>`;
+  const line = (r, btn) => `<div class="ret"><a href="#/t/returns/${esc(r.id)}/edit"><b>${fmt(int(r.qty))} לולבים</b><span class="ret__k ${r.kind === DRY ? 'dry' : ''}">${esc(r.kind)}</span><small>${esc([what(r), custName(r) && `לקוח: ${custName(r)}`, byId('orders', r.order)?.number].filter(Boolean).join(' · '))}</small><small>${esc([loadOf(r)?.number, itemOf(r)?.plot].filter(Boolean).join(' · '))}</small><small>${esc(App.moment(r))}</small></a>${btn}</div>`;
   const act = (r, k, label, ic = 'check') => `<button type="button" class="btn btn--ghost btn--sm" data-ret="${k}" data-id="${esc(r.id)}">${icon(ic)}<span>${label}</span></button>`;
   const letter = (s, list) => encodeURIComponent([`שלום ${s.name},`, 'אלה הלולבים להחזרה:', ...list.map(r => `- ${fmt(int(r.qty))} לולבים: ${[r.prod, r.kind === DRY ? 'התייבשו אצל לקוח' : 'נפסלו במיון', r.reason, itemOf(r)?.plot, loadOf(r) && `הגיעו ב־${day(loadOf(r).date)}`].filter(Boolean).join(', ')}`), `סה״כ: ${fmt(sum(list))} לולבים`, 'לולבי קובין'].join('\n'));
   App.view('returns', () => {
@@ -39,7 +39,7 @@
       ${ids.sort((a, b) => supName(a).localeCompare(supName(b), 'he')).map(supCard).join('')}
       ${cust.length ? `<section class="card set retc"><h3>לסגור מול הלקוח</h3>${cust.map(r => line({ ...r, reason: `מגיע לו: ${r.give || 'זיכוי'}` }, act(r, 'cust', 'נסגר'))).join('')}</section>` : ''}
       ${all.length ? (wait.length || cust.length ? '' : '<div class="empty"><b>הכל טופל</b>אין כרגע מה להחזיר.</div>') : '<div class="empty"><b>עוד לא נרשמו חזרות</b>רושמים כמה חזר ומאיזו משאית, והמערכת מראה כמה להחזיר לכל ספק.</div>'}
-      ${done.length ? `<details class="sumd card set retc"><summary>טופל (${done.length})</summary>${done.map(r => line({ ...r, reason: [r.reason, supId(r) && supName(supId(r)), r.supAt ? `הוחזר לספק ${day(r.supAt)}` : 'לא מוחזר לספק', r.custAt && `נסגר מול הלקוח ${day(r.custAt)}`].filter(Boolean).join(' · ') }, r.supAt || r.custAt ? act(r, 'undo', 'ביטול', 'edit') : '')).join('')}</details>` : ''}`;
+      ${done.length ? `<details class="sumd card set retc"><summary>טופל (${done.length})</summary>${done.map(r => line({ ...r, reason: [r.reason, supId(r) && supName(supId(r)), r.supAt ? `הוחזר לספק ${App.full(r.supAt)}` : 'לא מוחזר לספק', r.custAt && `נסגר מול הלקוח ${App.full(r.custAt)}`].filter(Boolean).join(' · ') }, r.supAt || r.custAt ? act(r, 'undo', 'ביטול', 'edit') : '')).join('')}</details>` : ''}`;
   });
   App.retLink = q => h.role === 'packer' ? '' : `<a class="btn btn--ghost" href="#/t/returns/new?${q}">${icon('plus')}<span>${q.startsWith('order') ? DRY : SORT}</span></a>`;
 
@@ -64,7 +64,7 @@
       <div class="f"><span>להחזיר לספק?</span>${pills('back', ['כן', 'לא'], v.back || 'כן')}</div>
       <div class="f" data-dry ${v.kind === DRY ? '' : 'hidden'}><span>מה מגיע ללקוח</span>${pills('give', ['זיכוי', 'סחורה אחרת', 'כלום'], v.give || 'זיכוי')}</div>
       <div class="f"><label for="rdate">תאריך</label><input id="rdate" name="date" type="date" value="${esc(v.date || today())}"></div>
-      ${r?.supAt || r?.custAt ? `<div class="f"><p class="muted">${[r.supAt && `הוחזר לספק ${day(r.supAt)}`, r.custAt && `נסגר מול הלקוח ${day(r.custAt)}`].filter(Boolean).join(' · ')}</p><button type="button" class="btn btn--ghost" data-ret="undo" data-id="${esc(r.id)}"><span>ביטול הסימון</span></button></div>` : ''}
+      ${r?.supAt || r?.custAt ? `<div class="f"><p class="muted">${[r.supAt && `הוחזר לספק ${App.full(r.supAt)}`, r.custAt && `נסגר מול הלקוח ${App.full(r.custAt)}`].filter(Boolean).join(' · ')}</p><button type="button" class="btn btn--ghost" data-ret="undo" data-id="${esc(r.id)}"><span>ביטול הסימון</span></button></div>` : ''}
       ${r ? `<button type="button" class="btn btn--danger" data-delete="returns" data-id="${esc(r.id)}">${icon('trash')}<span>מחיקה</span></button>` : ''}
       <div style="height:70px"></div><div class="savebar"><a class="btn btn--ghost" href="#/x/returns"><span>ביטול</span></a><button class="btn btn--primary" type="submit">${icon('check')}<span>שמירה</span></button></div></form>`;
   };
@@ -115,12 +115,12 @@
     const k = b.dataset.ret, r = byId('returns', b.dataset.id), list = k === 'all' ? rows('returns').filter(x => toSup(x) && supId(x) === b.dataset.id) : [r], was = list.map(x => ({ ...x, supAt: x.supAt || '', custAt: x.custAt || '' }));
     busy = true;
     try {
-      for (const x of list) await h.save('returns', { ...x, ...(k === 'cust' ? { custAt: today() } : k === 'undo' ? { supAt: '', custAt: '' } : { supAt: today() }) });
+      for (const x of list) await h.save('returns', { ...x, ...(k === 'cust' ? { custAt: new Date().toISOString() } : k === 'undo' ? { supAt: '', custAt: '' } : { supAt: new Date().toISOString() }) });
       const y = scrollY; if (b.closest('[data-return]')) { location.hash = '#/x/returns'; await new Promise(ok => setTimeout(ok, 30)); } else { h.render(); scrollTo(0, y); }
       h.toast(k === 'undo' ? 'חזר לרשימה' : k === 'cust' ? 'נסגר מול הלקוח' : 'סומן שהוחזר לספק', k === 'undo' ? undefined : async () => { for (const x of was) await h.save('returns', x); h.render(); });
     } catch { h.render(); h.toast('השמירה נכשלה. נסה שוב'); } finally { busy = false; }
   });
-  App.returnsSheet = () => ['חזרות', { head: ['תאריך', 'מאיפה חזר', 'ספק', 'משאית', 'חלקה', 'לקוח', 'הזמנה', 'סוג', 'מה הבעיה', 'לולבים', 'שווי כולל מע״מ', 'הוחזר לספק', 'מגיע ללקוח', 'נסגר מול הלקוח'], data: rows('returns').map(r => [day(r.date), r.kind, supId(r) ? supName(supId(r)) : 'לא ידוע', loadOf(r)?.number || '', itemOf(r)?.plot || '', custName(r), byId('orders', r.order)?.number || '', r.prod || '', r.reason || '', int(r.qty), worth(r) || '', r.back === 'לא' ? 'לא מחזירים' : day(r.supAt) || 'עוד לא', r.give || '', r.kind === DRY && r.give !== 'כלום' ? day(r.custAt) || 'עוד לא' : '']) }];
+  App.returnsSheet = () => ['חזרות', { head: ['תאריך', 'מאיפה חזר', 'ספק', 'משאית', 'חלקה', 'לקוח', 'הזמנה', 'סוג', 'מה הבעיה', 'לולבים', 'שווי כולל מע״מ', 'הוחזר לספק', 'מגיע ללקוח', 'נסגר מול הלקוח'], data: rows('returns').map(r => [App.moment(r), r.kind, supId(r) ? supName(supId(r)) : 'לא ידוע', loadOf(r)?.number || '', itemOf(r)?.plot || '', custName(r), byId('orders', r.order)?.number || '', r.prod || '', r.reason || '', int(r.qty), worth(r) || '', r.back === 'לא' ? 'לא מחזירים' : App.full(r.supAt) || 'עוד לא', r.give || '', r.kind === DRY && r.give !== 'כלום' ? App.full(r.custAt) || 'עוד לא' : '']) }];
   const home = () => { if (/^#\/t\/returns(\/(?!new)[^/?]+)?$/.test(location.hash)) location.replace('#/x/returns'); };
   addEventListener('hashchange', home); home();
 })();

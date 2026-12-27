@@ -240,6 +240,21 @@
     return `${h.top('משלוחים יוצאים')}${shipNow(of('מוכנה'))}${part('יצאו לדרך', of('נשלחה'))}${part('הגיעו ללקוח', of('נמסרה'))}`;
   });
 
+  // ---------- אישור קבלת משלוח: מה יצא ועוד לא אושר, ומה כבר התקבל ----------
+  App.view('got', () => {
+    const sentAt = o => (o.log || []).filter(x => x.v === 'נשלחה').pop()?.at || '', gotAt = o => o.received?.at || (o.log || []).filter(x => x.v === 'נמסרה').pop()?.at || '';
+    const wait = rows('orders').filter(o => o.status === 'נשלחה').sort((a, b) => sentAt(a).localeCompare(sentAt(b))), done = rows('orders').filter(o => o.status === 'נמסרה').sort((a, b) => gotAt(b).localeCompare(gotAt(a)));
+    const card = o => {
+      const c = byId('customers', o.customer), sent = sentAt(o), got = gotAt(o);
+      return `<article class="card set sort"><a class="sort__h" href="#/t/orders/${esc(o.id)}"><b>${esc(o.number)}</b><span>${esc([c?.name, c?.city].filter(Boolean).join(' · '))}</span></a>
+        <p>${esc(['יצאה לדרך', o.shipBy, o.tracking, sent && when(sent)].filter(Boolean).join(' · '))}</p>
+        ${o.status === 'נשלחה' ? `<button class="btn btn--primary" data-got="${esc(o.id)}">${icon('check')}<span>המשלוח התקבל</span></button>`
+          : `<p><b>${o.received ? 'הלקוח אישר שקיבל' : 'סומן אצלנו שהתקבל'}</b>${got ? ` · ${esc(when(got))}` : ''}${o.received?.note ? `<br>${esc(o.received.note)}` : ''}</p>${o.received?.photo ? `<button class="btn btn--ghost btn--sm" data-receipt="${esc(o.id)}">${icon('camera')}<span>התמונה של הלקוח</span></button>` : ''}`}</article>`;
+    };
+    const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.slice(0, 30).map(card).join('')}</div></section>` : '';
+    return `${h.top('אישור קבלת משלוח')}<p class="muted">הלקוח מאשר לבד מהקישור שלו. אם הוא אישר בטלפון, מסמנים כאן.</p>${wait.length ? '' : '<div class="empty"><b>אין משלוח שמחכה לאישור</b>כאן מופיעה כל הזמנה שיצאה לדרך, עד שמאשרים שהיא התקבלה.</div>'}${part('מחכים לאישור', wait)}${part('התקבלו', done)}`;
+  });
+
   // ---------- משלוח ----------
   App.view('ship', params => {
     const o = kit.orderOf(params.get('o'));
@@ -262,6 +277,30 @@
       ${o.received ? `<p><b>הלקוח קיבל</b> <span>${esc(when(o.received.at))}</span>${o.received.note ? `<br>${esc(o.received.note)}` : ''}</p>${o.received.photo ? `<button class="btn btn--ghost btn--sm" data-receipt="${esc(o.id)}">${icon('camera')}<span>התמונה של הלקוח</span></button>` : ''}` : ''}
       ${o.status === 'מוכנה' || o.status === 'נשלחה' ? `<a class="btn ${o.status === 'מוכנה' ? 'btn--primary' : 'btn--ghost'}" href="#/x/ship?o=${encodeURIComponent(o.id)}">${icon('truck')}<span>${o.status === 'מוכנה' ? 'לתיעוד המשלוח' : 'פרטי המשלוח'}</span></a>` : ''}</section>`;
   };
+
+  // ---------- מעבר בין הבועות בהחלקה: רק במסכים הראשיים, ולא כשיש טופס שהתחילו למלא ----------
+  let sw = null;
+  const sideways = el => { for (; el && el !== document.body; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+  document.addEventListener('touchstart', e => {
+    const p = e.touches[0];
+    sw = e.touches.length > 1 || innerWidth > 959 || p.clientX < 24 || p.clientX > innerWidth - 24 || e.target.closest('input, textarea, select, .nav, dialog, [role=dialog]') || sideways(e.target) ? null : { x: p.clientX, y: p.clientY, at: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { sw = null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const s = sw, p = e.changedTouches[0]; sw = null;
+    if (!s || e.touches.length || !p || (window.visualViewport?.scale || 1) > 1.05) return;
+    const dx = p.clientX - s.x, dy = p.clientY - s.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - s.at > 800 || document.querySelector('form.form')) return;
+    // התפריט מימין לשמאל: הבועה הבאה נמצאת משמאל, ולכן היא נכנסת כשהאצבע זזה ימינה
+    const tabs = [...document.querySelectorAll('.nav a')].filter(a => a.offsetWidth), at = tabs.findIndex(a => a.getAttribute('href') === (location.hash || '#/')), to = at < 0 ? null : tabs[at + (dx > 0 ? 1 : -1)];
+    if (!to) return;
+    addEventListener('hashchange', () => setTimeout(() => {
+      scrollTo(0, 0);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      for (const el of document.querySelector('.app')?.children || []) if (getComputedStyle(el).position !== 'fixed') el.animate?.([{ transform: `translateX(${dx > 0 ? -36 : 36}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    }), { once: true });
+    location.hash = to.getAttribute('href');
+  }, { passive: true });
 
   // ---------- בית ----------
   const home = App.homeExtra;
@@ -294,6 +333,12 @@
     const b = e.target.closest('button'); if (!b) return;
     if (waiting.has(b)) return void send(b, waiting.get(b));
     if (b.dataset.photoPath) { const s = b.querySelector('img').src; if (s) zoom(s); return; }
+    if (b.dataset.got) {
+      const o = byId('orders', b.dataset.got); if (!o || o.status !== 'נשלחה') return;
+      b.disabled = true;
+      try { await h.save('orders', { ...o, status: 'נמסרה' }); h.render(); h.toast(`${o.number}: המשלוח התקבל`); } catch { b.disabled = false; h.toast('האישור לא נשמר. נסה שוב'); }
+      return;
+    }
     if (b.dataset.receipt) { try { const p = h.live ? await h.rpc('kobin_receipt', { p_order: b.dataset.receipt }) : ''; if (p) zoom(p); } catch { h.toast('התמונה לא נטענה'); } return; }
     if (b.dataset.loadStatus) { try { await saveLoad(b.dataset.id, { status: b.dataset.loadStatus }); redraw(); h.toast(`עודכן: ${b.dataset.loadStatus}`); } catch (x) { h.toast(say(x)); } return; }
     const k = b.dataset.row; if (!k) return;

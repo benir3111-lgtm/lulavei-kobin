@@ -120,7 +120,7 @@ window.BLUEPRINT = {
     { href: '#/x/sort', icon: 'board', label: 'מיון', key: 'x-sort' },
     { href: '#/x/ships', icon: 'camera', label: 'משלוחים יוצאים', key: 'x-ships' },
     { href: '#/t/orders', icon: 'list', label: 'הזמנות', key: 'orders' },
-    { href: '#/x/pack', icon: 'box', label: 'אריזה', key: 'x-pack' },
+    { href: '#/x/got', icon: 'check', label: 'אישור קבלת משלוח', key: 'x-got' },
     { href: '#/x/stock', icon: 'chart', label: 'מלאי', key: 'x-stock' },
     { href: '#/t/customers', icon: 'users', label: 'לקוחות', key: 'customers', wide: true },
     { href: '#/x/debts', icon: 'wallet', label: 'חובות', key: 'x-debts', wide: true },
@@ -128,6 +128,7 @@ window.BLUEPRINT = {
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
   more: [
+    { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
     { view: 'debts', label: 'חובות', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },
     { view: 'links', label: 'קישור לסוחרים', icon: 'chat', sub: 'הטופס שבו סוחר מזמין לבד' },
     { href: '#/settings', label: 'הגדרות', icon: 'settings', sub: 'שם, צבע, ייצוא לאקסל וצוות' }

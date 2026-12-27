@@ -7,7 +7,7 @@ window.KOBIN_EN = {
   'הזמנה חדשה': 'New order', 'לקוח חדש': 'New customer', 'תשלום חדש': 'New payment', 'רמה חדשה': 'New grade', 'כניסת סחורה חדשה': 'New stock in',
   'עריכת הזמנה': 'Edit order', 'עריכת לקוח': 'Edit customer', 'עריכת תשלום': 'Edit payment', 'עריכת רמה': 'Edit grade', 'עריכת כניסת סחורה': 'Edit stock in',
   'נשאר לגבות': 'To collect', 'הזמנות חדשות': 'New orders', 'באריזה עכשיו': 'Being packed', 'יוצאות השבוע': 'Shipping this week',
-  'מחכות לאישור': 'Waiting for approval', 'בימים הקרובים': 'Coming days', 'הכל': 'All', 'רשימה': 'List', 'לוח': 'Board', 'המלאי עומד להיגמר': 'Low stock',
+  'מחכות לאישור': 'Waiting for approval', 'לו״ז לימים הקרובים': 'Coming days', 'הכל': 'All', 'רשימה': 'List', 'לוח': 'Board', 'המלאי עומד להיגמר': 'Low stock',
   'חדשה': 'New', 'אושרה': 'Approved', 'באריזה': 'Packing', 'מוכנה': 'Ready', 'נשלחה': 'Shipped', 'נמסרה': 'Delivered', 'בוטלה': 'Cancelled',
   'לבן': 'White', 'ירוק': 'Green', 'כסף 2': 'Silver 2', 'כסף': 'Silver', 'כתום': 'Orange', 'כשר': 'Kosher', 'שחור': 'Black',
   'שם': 'Name', 'סוג לקוח': 'Type', 'איש קשר': 'Contact', 'טלפון': 'Phone', 'מייל': 'Email', 'עיר ומדינה': 'City, country', 'כתובת למשלוח': 'Shipping address', 'מטבע': 'Currency', 'שפת ההודעות': 'Message language', 'הערות': 'Notes',

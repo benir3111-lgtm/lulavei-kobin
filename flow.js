@@ -167,42 +167,6 @@
   const palRow = (l = {}) => `<div class="card row" data-pal><div class="r3">${sel('g', 'סוג', [['', 'בחירה'], ...rows('grades').map(g => [g.id, g.name])], l.g || '')}${sel('len', 'אורך', LEN, l.len || 'רגיל')}${sel('t', 'אריזה', [['קרטון', 'קרטון'], ['חבילה', 'חבילה']], l.t || 'קרטון')}</div>
     <div class="r2">${inp('n', 'כמה כאלה', l.n)}${inp('k', 'לולבים בכל אחד', l.k)}</div><div class="r2">${inp('who', 'למי מיועד', l.who, 'list="whos" maxlength="60" autocomplete="off"')}<button type="button" class="btn btn--ghost btn--sm" data-row="del">${icon('trash')}<span>הסרה</span></button></div><p class="muted" data-line></p></div>`;
   const nextCode = () => { const m = String(rows('pallets')[0]?.code || 'K0').match(/^(\D*)(\d+)$/); if (!m) return ''; const same = rows('pallets').map(p => String(p.code).match(/^(\D*)(\d+)$/)).filter(x => x && x[1] === m[1]).map(x => +x[2]); return m[1] + (Math.max(0, ...same) + 1); };
-  // קריאת מדבקות: צילום נפרד מצילום המשטח. הוא נשלח לגוגל לקריאה ולא נשמר, והשורות נכנסות לטופס רק כהצעה
-  const scanBox = `<div class="card scan" data-scan><b>מילוי לפי מדבקות</b><p class="muted">מצלמים מקרוב רק סוג וכמות, בלי שמות. התמונה נשלחת לגוגל, והם עשויים להשתמש בה לשיפור השירות שלהם.</p><div class="scan__b"><label class="btn btn--ghost btn--sm">${icon('camera')}<span>צילום מדבקות</span><input type="file" accept="image/*" capture="environment" hidden></label><label class="btn btn--ghost btn--sm">${icon('image')}<span>גלריה</span><input type="file" accept="image/*" hidden></label></div><p class="scan__s" role="status" hidden></p></div>`;
-  const READ = { 'read limit': 'הגענו למכסה של היום. ממלאים ידנית', busy: 'גוגל עמוסה או שנגמרה המכסה החינמית. אפשר לנסות עוד מעט או למלא ידנית', 'not configured': 'הקריאה עוד לא חוברה לגוגל', 'bad key': 'המפתח של גוגל לא עובד', photo: 'התמונה לא נפתחה. נסה תמונה אחרת', demo: 'הקריאה עובדת רק במערכת המחוברת לענן', 'no access': 'אין לך הרשאה לזה' };
-  async function readLabels(file) {
-    if (!h.live) throw new Error('demo');
-    const c = await shrink(file, 1600), id = await h.rpc('kobin_read_start', { p_ws: h.ws.id, p_photo: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
-    for (let i = 0; i < 40; i++) {
-      await new Promise(r => setTimeout(r, 1500));
-      const r = await h.rpc('kobin_read_get', { p_ws: h.ws.id, p_id: id });
-      if (r?.status === 'done') return r.lines;
-      if (!r || r.status === 'error') throw new Error(r?.error || 'read');
-    }
-    throw new Error('read');
-  }
-  root.addEventListener('change', async e => {
-    const box = e.target.closest('[data-scan]'), file = box && e.target.files?.[0]; if (!file) return;
-    e.target.value = '';
-    if (box.dataset.busy) return;
-    const form = box.closest('form'), out = box.querySelector('.scan__s'), tell = (t, bad) => { out.hidden = false; out.className = 'scan__s' + (bad ? ' bad' : ''); out.textContent = t; };
-    box.dataset.busy = 1; tell('קורא את המדבקות... זה יכול לקחת עד דקה');
-    try {
-      const ls = await readLabels(file), rowsBox = form.querySelector('.rows');
-      if (!ls.length) return tell('לא מצאתי מדבקה ברורה. נסה לצלם מקרוב, או מלא ידנית', true);
-      for (const r of [...rowsBox.querySelectorAll('[data-pal]')]) { const v = read(r); if (!v.n && !v.who) r.remove(); }
-      for (const l of ls) {
-        const r = en(palRow({ g: l.g, len: l.len, t: l.t, n: l.n || '', k: l.k || '' }));
-        r.classList.add('read'); r.querySelector('[data-k=k]').dataset.touched = '1';
-        const miss = [!l.g && 'סוג', !l.n && 'כמה כאלה', !l.k && 'לולבים בכל אחד'].filter(Boolean), note = document.createElement('p');
-        note.className = 'read__n'; note.textContent = `נקרא מהתמונה${l.seen ? `: "${l.seen}"` : ''}${miss.length ? `. חסר: ${miss.join(', ')}` : ''}`;
-        r.prepend(note); rowsBox.append(r);
-      }
-      live(form);
-      tell(`נוספו ${ls.length === 1 ? 'שורה אחת' : `${ls.length} שורות`}. בדוק מול המשטח ותקן לפני שמירה. מדבקה שצולמה פעמיים נספרת פעמיים.`);
-    } catch (x) { tell(READ[x?.message] || (navigator.onLine === false || /fetch|network/i.test(x?.message || '') ? 'אין קליטה. נסה שוב' : 'הקריאה לא הצליחה. נסה שוב או מלא ידנית'), true); }
-    finally { delete box.dataset.busy; }
-  });
   App.over['pallets/form'] = (p, params) => {
     const v = p || { load: params.get('load') || '', code: nextCode() }, back = p ? `#/t/pallets/${esc(p.id)}` : v.load ? `#/t/loads/${esc(v.load)}` : '#/t/pallets';
     const whos = [...new Set([...rows('customers').map(c => c.name), ...rows('pallets').flatMap(x => (x.lines || []).map(l => l.who))].filter(Boolean))];
@@ -210,7 +174,7 @@
       <div class="f"><span>צילום המשטח</span>${photos('photos', v.photos)}</div>
       <div class="f"><label for="code">קוד המשטח <i>*</i></label><input id="code" name="code" dir="ltr" maxlength="20" autocapitalize="characters" value="${esc(v.code)}"></div>
       <div class="f"><label for="pload">מאיזו משאית</label><select id="pload" name="pload"><option value="">מעורב או לא ידוע</option>${rows('loads').filter(l => l.status !== 'המיון הסתיים' || l.id === v.load).map(l => `<option value="${esc(l.id)}" ${l.id === v.load ? 'selected' : ''}>${esc(`${l.number} · ${supplier(l)}`)}</option>`).join('')}</select></div>
-      <div class="f"><span>מה יש על המשטח</span><p class="muted">שורה לכל סוג. אם הכמות בקרטון שונה, פותחים עוד שורה.</p>${scanBox}<div class="rows">${(v.lines?.length ? v.lines : [{}]).map(palRow).join('')}</div><button type="button" class="chip-btn" data-row="pal">${icon('plus')}<span>עוד שורה</span></button></div>
+      <div class="f"><span>מה יש על המשטח</span><p class="muted">שורה לכל סוג. אם הכמות בקרטון שונה, פותחים עוד שורה.</p><div class="rows">${(v.lines?.length ? v.lines : [{}]).map(palRow).join('')}</div><button type="button" class="chip-btn" data-row="pal">${icon('plus')}<span>עוד שורה</span></button></div>
       <datalist id="whos">${whos.map(w => `<option value="${esc(w)}">`).join('')}</datalist>
       <div class="card sum sum--live"><div class="due"><span>סה״כ לולבים</span><b data-sum>0</b></div></div>
       <div class="f"><label for="pnote">הערות</label><textarea id="pnote" name="pnote" rows="2" maxlength="500">${esc(v.note)}</textarea></div>${bar(back)}</form>`;

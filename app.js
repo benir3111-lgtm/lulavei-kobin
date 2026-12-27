@@ -337,7 +337,7 @@
     return `${theme === 'photo-immersive' ? '' : topHtml(DB.settings.name || BP.name)}
       ${header}
       <div class="kpis">${kpis}</div>
-      <div class="quick">${BP.quick.map(q => `<a class="chip-btn" href="${q.href}">${icon(q.icon || 'plus')}${esc(q.label)}</a>`).join('')}</div>
+      ${BP.quick.length ? `<div class="quick">${BP.quick.map(q => `<a class="chip-btn" href="${q.href}">${icon(q.icon || 'plus')}${esc(q.label)}</a>`).join('')}</div>` : ''}
       ${App.homeExtra ? App.homeExtra() : ''}
       ${focusT ? `<section class="section"><div class="section__head"><h2>${esc(dash.focus.label || 'מחכה לטיפול')}</h2><a href="#/t/${focusT.id}">הכל</a></div>
         <div class="list">${focusRows.length ? focusRows.map(r => itemHtml(focusT, r)).join('') : `<div class="empty"><b>אין כרגע מה לטפל</b>הכל מטופל. כל הכבוד.</div>`}</div></section>` : ''}

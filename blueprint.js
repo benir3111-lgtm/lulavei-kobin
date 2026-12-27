@@ -133,13 +133,7 @@ window.BLUEPRINT = {
     { view: 'links', label: 'קישור לסוחרים', icon: 'chat', sub: 'הטופס שבו סוחר מזמין לבד' },
     { href: '#/settings', label: 'הגדרות', icon: 'settings', sub: 'שם, צבע, ייצוא לאקסל וצוות' }
   ],
-  quick: [
-    { href: '#/t/loads/new', label: 'משאית הגיעה', icon: 'truck' },
-    { href: '#/t/pallets/new', label: 'משטח' },
-    { href: '#/t/orders/new', label: 'הזמנה' },
-    { href: '#/t/payments/new', label: 'תשלום' },
-    { href: '#/t/customers/new', label: 'לקוח' }
-  ],
+  quick: [], // בני ביקש בלי שורת כפתורים בדף הבית
   dashboard: {
     kpis: [
       { label: 'נשאר לגבות', calc: 'kpiDebt' },

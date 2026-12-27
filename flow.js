@@ -80,7 +80,7 @@
     return path;
   }
   const tile = p => `<button type="button" class="tile" data-photo-path="${esc(p)}" aria-label="הגדלת התמונה"><img data-src="${esc(p)}" alt=""></button>`;
-  const photos = (kind, list, add = true) => `<div class="ph" data-ph="${kind}">${(list || []).map(tile).join('')}${add ? `<label class="tile tile--add">${icon('camera')}<span>צילום</span><input type="file" accept="image/*" multiple hidden></label>` : ''}</div>`;
+  const photos = (kind, list, add = true) => `<div class="ph" data-ph="${kind}">${(list || []).map(tile).join('')}${add ? `<label class="tile tile--add">${icon('camera')}<span>מצלמה</span><input type="file" accept="image/*" capture="environment" hidden></label><label class="tile tile--add">${icon('image')}<span>גלריה</span><input type="file" accept="image/*" multiple hidden></label>` : ''}</div>`;
   const paths = (el, kind) => [...el.querySelectorAll(`[data-ph="${kind}"] [data-photo-path]`)].map(x => x.dataset.photoPath);
   async function hydrate() {
     const imgs = [...root.querySelectorAll('img[data-src]:not([src])')], need = [];

@@ -56,7 +56,6 @@ window.BLUEPRINT = {
       fields: [
         { id: 'name', label: 'שם הרמה', type: 'text', required: true },
         { id: 'pack', label: 'לולבים בקרטון', type: 'number' },
-        { id: 'bundle', label: 'לולבים בחבילה', type: 'number' },
         { id: 'price', label: 'מחיר בסיס ללולב', type: 'money' },
         { id: 'low', label: 'להתריע כשנשארו פחות מ', type: 'number' },
         { id: 'note', label: 'תיאור', type: 'text' }
@@ -186,7 +185,7 @@ window.BLUEPRINT = {
       { id: 'l1', number: 'משאית 1', supplier: 's1', status: 'במיון', date: noShabbat(-1), place: 'בשטח', docNo: '1001', items: [{ id: 'a', plot: 'חלקה לדוגמה 1', len: 'ארוך', qty: 1200, ret: 0, state: 'טרי' }, { id: 'b', plot: 'חלקה לדוגמה 2', len: 'רגיל', qty: 440, ret: 0 }], prices: { a: 25, b: 20 } }
     ],
     pallets: [
-      { id: 'pl1', code: 'K1', load: 'l1', date: noShabbat(0), lines: [{ g: 'g4', len: 'ארוך', t: 'קרטון', n: 20, k: 35, who: '' }, { g: 'g2', len: 'ארוך', t: 'קרטון', n: 5, k: 40, who: 'סוחר לדוגמה · לונדון' }, { g: 'g2', len: 'רגיל', t: 'חבילה', n: 6, k: 10, who: '' }] }
+      { id: 'pl1', code: 'K1', load: 'l1', date: noShabbat(0), lines: [{ g: 'g4', len: 'ארוך', t: 'קרטון', n: 20, k: 35, who: '' }, { g: 'g2', len: 'ארוך', t: 'קרטון', n: 5, k: 40, who: 'סוחר לדוגמה · לונדון' }, { g: 'g2', len: 'רגיל', t: 'בודדים', n: 60, k: 1, who: '' }] }
     ],
     intake: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'].map((grade, i) => ({ id: 'i' + i, grade, kind: 'כניסה', qty: 1000, date: noShabbat(-7), source: 'דוגמה' })),
     payments: [

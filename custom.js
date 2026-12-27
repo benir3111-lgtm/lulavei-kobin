@@ -96,6 +96,7 @@
         <div class="wa">${[['approved', 'ההזמנה אושרה'], ['shipped', 'ההזמנה יצאה']].concat(o.balance > 0 && counts(o) ? [['due', 'נשארה יתרה']] : []).map(([k, l]) => `<a class="btn btn--ghost btn--sm" href="${wa}?text=${encodeURIComponent(message(k, o, c))}" target="_blank" rel="noopener">${icon('chat')}<span>${l}</span></a>`).join('')}</div></section>` : ''}
       ${h.live ? `<section class="card set"><h3>מייל לסוחר</h3><div data-mail="${esc(o.id)}" data-has="${c.email ? 1 : ''}"></div></section>` : ''}
       ${pays.length ? `<section class="section"><div class="section__head"><h2>תשלומים</h2></div><div class="list">${pays.map(p => h.itemHtml(h.table('payments'), p)).join('')}</div></section>` : ''}
+      ${App.retLink && OUT.includes(o.status) ? `<div class="btn-row">${App.retLink(`order=${encodeURIComponent(o.id)}`)}</div>` : ''}
       <div class="btn-row"><a class="btn btn--ghost" href="#/x/slip?o=${encodeURIComponent(o.id)}">${icon('file')}<span>דף אריזה להדפסה</span></a></div>
       <div class="btn-row"><button class="btn btn--danger" data-delete="orders" data-id="${esc(o.id)}">${icon('trash')}<span>מחיקה</span></button></div>`;
   };
@@ -226,7 +227,7 @@
     return '';
   };
   App.isUsed = (t, r) => t === 'grades' && [...rows('orders'), ...rows('pallets')].some(o => (o.lines || []).some(l => l.g === r.id));
-  App.usedText = t => ({ loads: 'למשאית הזו כבר נרשמו משטחים, ולכן אי אפשר למחוק אותה', suppliers: 'לספק הזה יש משאיות, ולכן אי אפשר למחוק אותו', customers: 'ללקוח הזה יש הזמנות או תשלומים, ולכן אי אפשר למחוק אותו', orders: 'להזמנה הזו יש תשלומים. במקום למחוק, מסמנים "בוטלה"', grades: 'הרמה הזו מופיעה בהזמנות או במלאי, ולכן אי אפשר למחוק אותה' }[t] || 'אי אפשר למחוק, כי יש רשומות שמחוברות לזה');
+  App.usedText = t => ({ loads: 'למשאית הזו כבר נרשמו משטחים או חזרות, ולכן אי אפשר למחוק אותה', suppliers: 'לספק הזה יש משאיות או חזרות, ולכן אי אפשר למחוק אותו', customers: 'ללקוח הזה יש הזמנות, תשלומים או חזרות, ולכן אי אפשר למחוק אותו', orders: 'להזמנה הזו יש תשלומים או חזרות. במקום למחוק, מסמנים "בוטלה"', grades: 'הרמה הזו מופיעה בהזמנות או במלאי, ולכן אי אפשר למחוק אותה' }[t] || 'אי אפשר למחוק, כי יש רשומות שמחוברות לזה');
 
   // ---------- מלאי ----------
   // הכרטיסים נגללים לרוחב. המקום נשמר גם כשהמסך מתעדכן לבד

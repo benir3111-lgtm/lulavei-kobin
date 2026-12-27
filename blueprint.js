@@ -111,6 +111,20 @@ window.BLUEPRINT = {
         { id: 'original', label: 'אם שולם במטבע אחר: כמה ואיזה', type: 'text' },
         { id: 'photo', label: 'צילום אסמכתא', type: 'photo' }
       ] },
+    // נראה במסך "חזרות והתייבשות" (returns.js)
+    { id: 'returns', label: 'חזרות', item: 'חזרה', gender: 'f', icon: 'box', hidden: true,
+      title: 'kind', subtitle: 'prod', date: 'date',
+      fields: [
+        { id: 'kind', label: 'מאיפה חזר', type: 'text' },
+        { id: 'qty', label: 'כמה לולבים', type: 'number' },
+        { id: 'prod', label: 'סוג', type: 'text' },
+        { id: 'supplier', label: 'ספק', type: 'relation', table: 'suppliers' },
+        { id: 'load', label: 'מאיזו משאית', type: 'relation', table: 'loads' },
+        { id: 'customer', label: 'לקוח', type: 'relation', table: 'customers' },
+        { id: 'order', label: 'הזמנה', type: 'relation', table: 'orders' },
+        { id: 'reason', label: 'מה הבעיה', type: 'text' },
+        { id: 'date', label: 'תאריך', type: 'date' }
+      ] },
     // נראה במסך "חלקות וצפי קטיף" (plots.js), ולכן לא מופיע שוב ברשימה של "עוד"
     { id: 'harvest', label: 'קטיף לפי חלקה', item: 'שנת קטיף', gender: 'f', icon: 'chart', hidden: true,
       title: 'plot', subtitle: 'year',
@@ -141,6 +155,7 @@ window.BLUEPRINT = {
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
   more: [
+    { view: 'returns', label: 'חזרות והתייבשות', icon: 'box', sub: 'מה חזר מהמיון ומלקוחות, ולאיזה ספק להחזיר' },
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
     { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'מה הוזמן, מה יש, מה יצא ומה נשאר, בכל יום' },
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },

@@ -121,6 +121,8 @@
   const logHtml = r => (r.log || []).filter(x => x.v).length ? `<section class="card set"><h3>תיעוד</h3><ol class="log">${r.log.filter(x => x.v).map(x => `<li><b>${esc(x.v)}</b><span>${esc(when(x.at))}${x.by ? ` · <bdi>${esc(x.by)}</bdi>` : ''}</span></li>`).join('')}</ol></section>` : '';
   const read = row => Object.fromEntries([...row.querySelectorAll('[data-k]')].filter(i => i.type !== 'radio' || i.checked).map(i => [i.dataset.k, i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value.trim()]));
 
+  App.flow = { photos, paths, ready };
+
   // ---------- משאית: טופס ----------
   const LEN = [['רגיל', 'רגיל'], ['ארוך', 'ארוך']];
   const itemMarks = (i, id) => `<div class="pills">${['טרי', 'ישן'].map(s => `<label><input type="radio" name="st-${esc(id)}" data-k="state" value="${s}" ${i.state === s ? 'checked' : ''}><span>${s}</span></label>`).join('')}${[['sorted', 'ממוין'], ['packed', 'ארוז']].map(([k, s]) => `<label><input type="checkbox" data-k="${k}" ${i[k] ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>`;
@@ -158,9 +160,10 @@
         <div class="sum"><div class="due"><span>סה״כ</span><b>${fmt(l.net || 0)}</b></div>${owner() && cost ? `<div><span>עלות כולל מע״מ</span><b class="ltr">${esc(money(Math.round(cost * VAT * 100) / 100))}</b></div>` : ''}</div>
         <a class="btn btn--ghost" href="#/t/loads/${esc(l.id)}/edit">${icon('edit')}<span>עריכה</span></a></section>
       <section class="card set"><h3>מה יצא מהמיון</h3><div class="lines">${Object.entries(by).map(([k, n]) => `<div class="ln"><b>${esc(k)}</b><span>${pct(n)}</span><strong>${fmt(n)}</strong></div>`).join('') || '<p class="muted">מוסיפים משטח, והסיכום מתמלא לבד.</p>'}</div>
-        ${ps.length ? `<div class="sum"><div class="due"><span>נכנס למלאי</span><b>${fmt(l.out)}${pct(l.out)}</b></div>${l.net > l.out ? `<div><span>${done ? 'לא נכנס למלאי' : 'עוד לא נרשם'}</span><b>${fmt(l.net - l.out)}</b></div>` : ''}</div>` : ''}
+        ${ps.length ? `<div class="sum"><div class="due"><span>נכנס למלאי</span><b>${fmt(l.out)}${pct(l.out)}</b></div>${l.net - l.back > l.out ? `<div><span>${done ? 'לא נכנס למלאי' : 'עוד לא נרשם'}</span><b>${fmt(l.net - l.out - l.back)}</b></div>` : ''}</div>` : ''}
+        ${l.back ? `<p><a href="#/x/returns">חזרות ממיון: <b>${fmt(l.back)}</b></a></p>` : ''}
         ${l.net && l.out > l.net ? '<p class="alert">נרשמו יותר לולבים ממה שהגיע. כדאי לבדוק את הכמויות.</p>' : ''}
-        ${done ? '' : `<a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${ps.length ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}`}</section>
+        ${done ? '' : `<a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${ps.length ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}`}${App.retLink ? App.retLink(`load=${encodeURIComponent(l.id)}`) : ''}</section>
       ${ps.length ? `<section class="section"><div class="section__head"><h2>משטחים</h2></div><div class="list">${ps.map(p => h.itemHtml(h.table('pallets'), p)).join('')}</div></section>` : ''}
       ${l.note ? `<dl class="card fields"><div><dt>הערות</dt><dd class="long">${esc(l.note)}</dd></div></dl>` : ''}${logHtml(l)}
       ${owner() ? `<div class="btn-row"><button class="btn btn--danger" data-delete="loads" data-id="${esc(l.id)}">${icon('trash')}<span>מחיקה</span></button></div>` : ''}`;
@@ -199,8 +202,8 @@
       const k = ps.filter(p => p.load === l.id).length, pct = l.net ? Math.min(100, Math.round(l.out / l.net * 100)) : 0;
       return `<article class="card set sort"><a class="sort__h" href="#/t/loads/${esc(l.id)}"><b>${esc(l.number)}</b><span>${esc([supplier(l), l.place, l.date && h.relDay(l.date)].filter(Boolean).join(' · '))}</span></a>
         ${l.net ? `<div class="sort__bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ''}
-        <p>${l.net ? `מוינו ${fmt(l.out)} מתוך ${fmt(l.net)} לולבים` : `מוינו ${fmt(l.out)} לולבים`}${k ? ` · ${k === 1 ? 'משטח אחד' : `${k} משטחים`}` : ''}</p>${l.net && l.out > l.net ? '<p class="alert">נרשמו יותר לולבים ממה שהגיע. כדאי לבדוק את הכמויות.</p>' : ''}
-        <div class="btn-row"><a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${k ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}</div></article>`;
+        <p>${l.net ? `מוינו ${fmt(l.out)} מתוך ${fmt(l.net)} לולבים` : `מוינו ${fmt(l.out)} לולבים`}${k ? ` · ${k === 1 ? 'משטח אחד' : `${k} משטחים`}` : ''}${l.back ? ` · חזרו ${fmt(l.back)}` : ''}</p>${l.net && l.out > l.net ? '<p class="alert">נרשמו יותר לולבים ממה שהגיע. כדאי לבדוק את הכמויות.</p>' : ''}
+        <div class="btn-row"><a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${k ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}${App.retLink ? App.retLink(`load=${encodeURIComponent(l.id)}`) : ''}</div></article>`;
     };
     const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.map(card).join('')}</div></section>` : '';
     return `${h.top('מיון')}${part('ממיינים עכשיו', now)}${part('מחכות למיון', wait)}

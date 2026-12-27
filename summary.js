@@ -48,9 +48,10 @@
     rows('loads').filter(l => dated(l) === d).forEach(l => e.push([clock(l.created_at), 'סחורה הגיעה', l.number, byId('suppliers', l.supplier)?.name || '', (l.items || []).map(i => `${i.prod || (i.g && kit.gradeName(i.g)) || i.plot || 'בלי שם'} ${fmt(int(i.qty) - int(i.ret))}`).join(' | '), int(l.net)]));
     rows('pallets').filter(p => dated(p) === d).forEach(p => e.push([clock(p.created_at), 'משטח מוין', p.code, byId('loads', p.load)?.number || '', p.summary || '', int(p.qty)]));
     rows('intake').filter(i => dated(i) === d).forEach(i => e.push([clock(i.created_at), 'תיקון מלאי', '', i.source || '', `${kit.gradeName(i.grade)} · ${i.kind}`, (i.kind === 'פחת או תיקון' ? -1 : 1) * num(i.qty)]));
+    rows('returns').filter(r => dated(r) === d).forEach(r => e.push([clock(r.created_at), r.kind, byId('orders', r.order)?.number || byId('loads', r.load)?.number || '', byId('suppliers', byId('loads', r.load)?.supplier || r.supplier)?.name || '', [r.prod, r.reason].filter(Boolean).join(' · '), int(r.qty)]));
     return e.sort((a, b) => a[0].localeCompare(b[0]));
   }
-  const KINDS = ['סחורה הגיעה', 'משטח מוין', 'הזמנה חדשה', 'הזמנה אושרה', 'משלוח יצא', 'משלוח התקבל', 'תיקון מלאי'];
+  const KINDS = ['סחורה הגיעה', 'משטח מוין', 'הזמנה חדשה', 'הזמנה אושרה', 'משלוח יצא', 'משלוח התקבל', 'תיקון מלאי', 'חזרה ממיון', 'התייבשות מלקוח'];
   const holes = () => rows('orders').filter(o => o.status !== 'בוטלה' && kit.noPack(o).length);
 
   // ---------- המסך ----------
@@ -99,6 +100,7 @@
       ['הזמנות', { head: ['הזמנה', 'לקוח', 'נפתחה', 'מצב', 'סוג', 'קרטונים', 'בודדים', 'לולבים', 'תאריך יציאה', 'יצאה עם', 'מעקב', 'נשלחה', 'התקבלה'], data: rows('orders').filter(o => statusAt(o, d)).flatMap(o => { const st = statusAt(o, d); return (o.lines || []).map(l => [o.number, who(o), born(o), st, kit.gradeName(l.g), num(l.c), num(l.u), kit.noPack({ lines: [l] }).length ? 'חסר כמה בקרטון' : kit.unitsOf(l), o.ship || '', ...(OUT.includes(st) ? [o.shipBy || '', o.tracking || '', when(at(o, 'נשלחה'))] : ['', '', '']), st === 'נמסרה' ? when(o.received?.at || at(o, 'נמסרה')) : '']); }) }],
       ['משטחים', { head: ['משטח', 'תאריך', 'משאית', 'סוג', 'אורך', 'אריזה', 'כמה', 'בכל אחד', 'לולבים', 'עבור'], data: rows('pallets').filter(upto).flatMap(p => (p.lines || []).map(l => [p.code, dated(p), byId('loads', p.load)?.number || '', kit.gradeName(l.g), l.len || '', l.t || '', int(l.n), int(l.k), int(l.n) * int(l.k), l.who || ''])) }],
       ['סחורה מספקים', { head: ['משאית', 'ספק', 'תאריך', 'מוצר', 'מגדל וחלקה', 'אורך', 'טרי או ישן', 'ממוין', 'ארוז', 'לולבים'], data: rows('loads').filter(upto).flatMap(l => (l.items || []).map(i => [l.number, byId('suppliers', l.supplier)?.name || '', dated(l), i.prod || (i.g && kit.gradeName(i.g)) || '', i.plot || '', i.len || '', i.state || '', i.sorted ? 'כן' : '', i.packed ? 'כן' : '', int(i.qty) - int(i.ret)])) }],
+      ...(rows('returns').length && App.returnsSheet ? [App.returnsSheet()] : []),
       ...(rows('harvest').length && App.plotsSheet ? [App.plotsSheet()] : [])
     ];
     const NS = 'http://schemas.openxmlformats.org', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';

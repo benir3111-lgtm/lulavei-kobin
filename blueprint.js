@@ -116,7 +116,7 @@ window.BLUEPRINT = {
   // תפריט: חמישה יעדים בטלפון. wide מופיע רק במחשב
   nav: [
     { href: '#/', icon: 'home', label: 'בית', key: 'home' },
-    { href: '#/t/loads', icon: 'truck', label: 'קבלה', key: 'loads' },
+    { href: '#/t/loads', icon: 'truck', label: 'ספק', key: 'loads' },
     { href: '#/t/orders', icon: 'list', label: 'הזמנות', key: 'orders' },
     { href: '#/x/pack', icon: 'box', label: 'אריזה', key: 'x-pack' },
     { href: '#/x/stock', icon: 'chart', label: 'מלאי', key: 'x-stock' },

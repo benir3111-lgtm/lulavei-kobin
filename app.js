@@ -529,6 +529,7 @@
     save: (tableId, row) => api.save(tableId, row),
     remove: (tableId, id) => api.remove(tableId, id),
     toast: (text, undo) => toast(text, undo),
+    erase: (tableId, id) => erase(tableId, id),
     render: () => render(),
     titleOf, intl, digits, statusChip, statusField, optList, optColor, sortRows, fieldHtml, dayDiff,
     saveSettings: p => api.saveSettings(p),
@@ -577,6 +578,18 @@
     if (!PREVIEW) window.scrollTo(0, 0);
   }
 
+  // מחיקה, מכל מקום במערכת. go: לחזור לרשימה, כי הכרטיס שהיה פתוח כבר לא קיים
+  async function erase(tableId, id, go) {
+    const t = T(tableId), r = (DB.rows[t.id] || []).find(x => x.id === id); if (!r) return;
+    const used = BP.tables.some(ot => ot.fields.some(f => f.type === 'relation' && f.table === t.id && (DB.rows[ot.id] || []).some(x => x[f.id] === r.id))) || (App.isUsed && App.isUsed(t.id, r));
+    if (used) { toast(App.usedText(t.id)); return; }
+    try {
+      await api.remove(t.id, r.id);
+      if (go) location.hash = `#/t/${t.id}`; else render();
+      setTimeout(() => toast(`${t.item} ${g(t, 'נמחק', 'נמחקה')}`, async () => { await api.save(t.id, r); render(); }), 30);
+    } catch (err) { toast(err.message || 'המחיקה נכשלה'); }
+  }
+
   let toastTimer;
   function toast(text, undo) {
     const el = root.querySelector('.toast');
@@ -616,14 +629,7 @@
       return;
     }
     if (d.delete) {
-      const t = T(d.delete); const r = DB.rows[t.id].find(x => x.id === d.id);
-      const used = BP.tables.some(ot => ot.fields.some(f => f.type === 'relation' && f.table === t.id && (DB.rows[ot.id] || []).some(x => x[f.id] === r.id))) || (App.isUsed && App.isUsed(t.id, r));
-      if (used) { toast(App.usedText(t.id)); return; }
-      try {
-        await api.remove(t.id, r.id);
-        location.hash = `#/t/${t.id}`;
-        setTimeout(() => toast(`${t.item} ${g(t, 'נמחק', 'נמחקה')}`, async () => { await api.save(t.id, r); render(); }), 30);
-      } catch (err) { toast(err.message || 'המחיקה נכשלה'); }
+      await erase(d.delete, d.id, true);
       return;
     }
     if (d.themePick) { await api.saveSettings({ theme: d.themePick }); applyTheme(); render(); return; }

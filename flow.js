@@ -241,6 +241,27 @@
   });
 
   // ---------- תיעוד משלוחים: מה מחכה לתיעוד, מה בדרך ומה כבר אצל הלקוח ----------
+  // התיעוד עצמו פתוח ישר במסך. הוא נחשב "טופס פתוח" (class form) רק אחרי שנגעו בו, כדי שהמסך ימשיך להתרענן לבד כל עוד הוא ריק
+  const wayOf = o => o ? o.shipBy || (o.delivery === 'משלוח לחו״ל' ? '' : o.delivery || '') : '';
+  const shipNow = list => {
+    const one = list.length === 1 ? list[0] : null, name = o => o.name || byId('customers', o.customer)?.name || '';
+    return `<form class="card set shipnow" data-ship="${esc(one?.id || '')}" data-here="1" novalidate><h3>תיעוד משלוח חדש</h3>
+      ${list.length ? '' : '<p class="demo-note">אין כרגע הזמנה מוכנה. אחרי שמסיימים לארוז הזמנה, אפשר לתעד אותה כאן.</p>'}
+      <fieldset ${list.length ? '' : 'disabled'}><div class="f"><label for="sord">איזו הזמנה יוצאת</label><select id="sord" name="sord">${one ? '' : '<option value="">בחירה</option>'}${list.map(o => `<option value="${esc(o.id)}">${esc([o.number, name(o)].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>
+      <div class="f"><span>צילומי המשלוח</span>${photos('ship', one?.shipPhotos)}</div>
+      <div class="f"><span>איך ההזמנה יוצאת</span>${pills('by', ['אונייה', 'מטוס', 'הובלה בארץ', 'איסוף עצמי'], wayOf(one))}</div>
+      <div class="f"><label for="trk">מוביל ומספר מעקב</label><input id="trk" name="trk" maxlength="200" placeholder="מספר מכולה, שטר מטען או שם הנהג" value="${esc(one?.tracking || '')}"></div>
+      <button class="btn btn--primary" type="submit">${icon('check')}<span>ההזמנה יצאה לדרך</span></button></fieldset></form>`;
+  };
+  root.addEventListener('change', e => {
+    const f = e.target.closest('.shipnow'); if (!f) return;
+    f.classList.add('form');
+    if (e.target.name !== 'sord') return;
+    f.dataset.ship = e.target.value;
+    const w = wayOf(kit.orderOf(e.target.value));
+    f.querySelectorAll('[name=by]').forEach(r => { r.checked = r.value === w; });
+  });
+  root.addEventListener('input', e => { e.target.closest('.shipnow')?.classList.add('form'); });
   App.view('ships', () => {
     const all = h.role === 'packer' && h.live ? rows('packlist') : rows('orders'), of = s => all.filter(o => o.status === s);
     const card = o => {
@@ -251,8 +272,7 @@
         ${o.status === 'נמסרה' ? '' : `<div class="btn-row"><a class="btn ${o.status === 'מוכנה' ? 'btn--primary' : 'btn--ghost'}" href="${go}">${icon('camera')}<span>${o.status === 'מוכנה' ? 'לתיעוד המשלוח' : 'פרטי המשלוח'}</span></a></div>`}</article>`;
     };
     const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.slice(0, 30).map(card).join('')}</div></section>` : '';
-    const html = part('מוכנות לתיעוד', of('מוכנה')) + part('יצאו לדרך', of('נשלחה')) + part('הגיעו ללקוח', of('נמסרה'));
-    return `${h.top('תיעוד משלוחים')}${html || '<div class="empty"><b>אין משלוחים לתיעוד</b><p>הזמנה מופיעה כאן אחרי שמסיימים לארוז אותה.</p></div>'}`;
+    return `${h.top('משלוחים יוצאים')}${shipNow(of('מוכנה'))}${part('יצאו לדרך', of('נשלחה'))}${part('הגיעו ללקוח', of('נמסרה'))}`;
   });
 
   // ---------- משלוח ----------
@@ -344,16 +364,17 @@
       act = async () => { if (!d.old) return addPallet(d.pallet, p); const row = { ...byId('pallets', d.pallet), ...p }; delete row._sample; return h.save('pallets', row); };
       go = p.load ? `#/t/loads/${p.load}` : `#/t/pallets/${d.pallet}`; msg = `המשטח נשמר. ${fmt(qtyOf(lines))} לולבים במלאי`;
     } else {
+      if (!d.ship) return h.toast('בוחרים איזו הזמנה יוצאת');
       const by = pick('by'); if (!by) return h.toast('בוחרים איך ההזמנה יוצאת');
       const ph = paths(form, 'ship'), o = kit.orderOf(d.ship);
       act = async () => {
         if (h.live) { await h.rpc('kobin_ship', { p_ws: h.ws.id, p_id: d.ship, p_by: by, p_tracking: val('trk'), p_photos: ph.filter(x => !(o.shipPhotos || []).includes(x)) }); form.remove(); await h.reload(); }
         else { const row = { ...byId('orders', d.ship), status: 'נשלחה', shipBy: by, tracking: val('trk'), shipPhotos: ph }; delete row._sample; await h.save('orders', row); }
       };
-      go = owner() ? `#/t/orders/${d.ship}` : '#/x/pack'; msg = 'המשלוח תועד';
+      go = d.here ? '#/x/ships' : owner() ? `#/t/orders/${d.ship}` : '#/x/pack'; msg = 'המשלוח תועד';
     }
     busy = true;
-    try { await act(); location.hash = go; setTimeout(() => h.toast(msg), 60); }
+    try { await act(); if (location.hash === go) { h.render(); scrollTo(0, 0); } else location.hash = go; setTimeout(() => h.toast(msg), 60); }
     catch (x) { h.toast(say(x)); }
     finally { busy = false; }
   });

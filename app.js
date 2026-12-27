@@ -305,7 +305,7 @@
   // מסכים מיוחדים שלא נכנסו לסרגל (מהשני והלאה) מופיעים בראש "עוד"
   const moreViews = () => BP.more;
   function navHtml(active) {
-    const items = role === 'packer' ? BP.nav.filter(i => ['loads', 'x-pack'].includes(i.key)).concat({ href: '#/t/pallets', icon: 'box', label: 'משטחים', key: 'pallets' }) : BP.nav;
+    const items = role === 'packer' ? BP.nav.filter(i => ['loads', 'x-sort', 'x-pack'].includes(i.key)).concat({ href: '#/t/pallets', icon: 'box', label: 'משטחים', key: 'pallets' }) : BP.nav;
     return `<nav class="nav" aria-label="ניווט">${items.map(i => `<a href="${i.href}" class="${i.key === active ? 'on' : ''}${i.wide ? ' wide' : ''}" aria-label="${esc(i.label)}">${icon(i.icon)}<span>${esc(i.label)}</span></a>`).join('')}</nav>`;
   }
   const topHtml = (title, sub, back) => `<header class="top">
@@ -548,14 +548,14 @@
     // עובד רואה רק קבלת סחורה, משטחים, אריזה ומשלוח
     if (role === 'packer') {
       const { parts: p } = parseRoute();
-      if (!((p[0] === 't' && ['loads', 'pallets'].includes(p[1]) && !(p[1] === 'pallets' && p[3])) || (p[0] === 'x' && ['pack', 'ship'].includes(p[1])))) history.replaceState(null, '', '#/x/pack');
+      if (!((p[0] === 't' && ['loads', 'pallets'].includes(p[1]) && !(p[1] === 'pallets' && p[3])) || (p[0] === 'x' && ['pack', 'ship', 'sort'].includes(p[1])))) history.replaceState(null, '', '#/x/pack');
     }
     const { parts, params } = parseRoute();
     let html = '';
     let active = 'home';
     if (parts[0] === 't' && T(parts[1])) {
       const t = T(parts[1]);
-      active = BP.nav.some(n => n.key === t.id) || role === 'packer' ? t.id : 'more';
+      active = BP.nav.some(n => n.key === t.id) || role === 'packer' ? t.id : t.id === 'pallets' ? 'x-sort' : 'more';
       if (parts[2] === 'new') html = views.form(t, null, params);
       else if (parts[2] && parts[3] === 'edit') html = views.form(t, parts[2], params);
       else if (parts[2]) html = views.detail(t, parts[2]);

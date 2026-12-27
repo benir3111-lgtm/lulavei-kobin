@@ -224,6 +224,22 @@
       ${owner() ? `<div class="btn-row"><a class="btn btn--ghost" href="#/t/pallets/${esc(p.id)}/edit">${icon('edit')}<span>עריכה</span></a><button class="btn btn--danger" data-delete="pallets" data-id="${esc(p.id)}">${icon('trash')}<span>מחיקה</span></button></div>` : ''}`;
   };
 
+  // ---------- מיון: מה פתוח עכשיו, כמה כבר מוין, ומשטח חדש ----------
+  App.view('sort', () => {
+    const all = rows('loads'), now = all.filter(l => l.status === 'במיון'), wait = all.filter(l => l.status === 'הגיעה'), ps = rows('pallets');
+    const card = l => {
+      const k = ps.filter(p => p.load === l.id).length, pct = l.net ? Math.min(100, Math.round(l.out / l.net * 100)) : 0;
+      return `<article class="card set sort"><a class="sort__h" href="#/t/loads/${esc(l.id)}"><b>${esc(l.number)}</b><span>${esc([supplier(l), l.place, l.date && h.relDay(l.date)].filter(Boolean).join(' · '))}</span></a>
+        ${l.net ? `<div class="sort__bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ''}
+        <p>${l.net ? `מוינו ${fmt(l.out)} מתוך ${fmt(l.net)} לולבים` : `מוינו ${fmt(l.out)} לולבים`}${k ? ` · ${k === 1 ? 'משטח אחד' : `${k} משטחים`}` : ''}</p>${l.net && l.out > l.net ? '<p class="alert">נרשמו יותר לולבים ממה שהגיע. כדאי לבדוק את הכמויות.</p>' : ''}
+        <div class="btn-row"><a class="btn btn--primary" href="#/t/pallets/new?load=${encodeURIComponent(l.id)}">${icon('plus')}<span>משטח חדש</span></a>${k ? `<button class="btn btn--ghost" data-load-status="המיון הסתיים" data-id="${esc(l.id)}">${icon('check')}<span>סיום המיון</span></button>` : ''}</div></article>`;
+    };
+    const part = (t, list) => list.length ? `<section class="section"><div class="section__head"><h2>${t}</h2></div><div class="list">${list.map(card).join('')}</div></section>` : '';
+    return `${h.top('מיון')}${part('ממיינים עכשיו', now)}${part('מחכות למיון', wait)}
+      ${now.length || wait.length ? '' : `<div class="empty"><b>אין מיון פתוח</b><p>כשמשאית מגיעה, היא מופיעה כאן.</p><a class="btn btn--primary" href="#/t/loads/new">${icon('truck')}<span>משאית הגיעה</span></a></div>`}
+      <section class="section"><div class="section__head"><h2>משטחים אחרונים</h2><a href="#/t/pallets">הכל</a></div>${ps.length ? `<div class="list">${ps.slice(0, 5).map(p => h.itemHtml(h.table('pallets'), p)).join('')}</div>` : '<p class="muted">עוד לא נרשמו משטחים.</p>'}<a class="chip-btn" href="#/t/pallets/new">${icon('plus')}<span>משטח בלי משאית</span></a></section>`;
+  });
+
   // ---------- משלוח ----------
   App.view('ship', params => {
     const o = kit.orderOf(params.get('o'));

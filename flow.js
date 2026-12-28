@@ -125,7 +125,9 @@
 
   // ---------- משאית: טופס ----------
   const LEN = [['רגיל', 'רגיל'], ['ארוך', 'ארוך']];
-  const itemMarks = (i, id) => `<div class="pills">${['טרי', 'ישן'].map(s => `<label><input type="radio" name="st-${esc(id)}" data-k="state" value="${s}" ${i.state === s ? 'checked' : ''}><span>${s}</span></label>`).join('')}${[['sorted', 'ממוין'], ['packed', 'ארוז']].map(([k, s]) => `<label><input type="checkbox" data-k="${k}" ${i[k] ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>`;
+  // נשמר בענן כ"ישן", מוצג "מוקדם"
+  const stateName = s => s === 'ישן' ? 'מוקדם' : s || '';
+  const itemMarks = (i, id) => `<div class="pills">${['טרי', 'ישן'].map(s => `<label><input type="radio" name="st-${esc(id)}" data-k="state" value="${s}" ${i.state === s ? 'checked' : ''}><span>${stateName(s)}</span></label>`).join('')}${[['sorted', 'ממוין'], ['packed', 'ארוז']].map(([k, s]) => `<label><input type="checkbox" data-k="${k}" ${i[k] ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>`;
   // מוצרי לולב: כתיבה חופשית, עם הצעות מהסוגים ומכל מה שכבר נרשם במשאיות
   const prodOf = i => i.prod || (i.g && kit.gradeName(i.g)) || '';
   const prods = () => [...new Set(['אמבטיות', ...rows('grades').map(g => g.name), ...rows('loads').flatMap(l => (l.items || []).map(i => i.prod))].filter(Boolean))];
@@ -156,7 +158,7 @@
       ${l.doc?.length ? '' : '<p class="demo-note">עוד לא צולמה תעודת משלוח או קבלה.</p>'}
       <div data-load-photos="${esc(l.id)}"><section class="card set"><h3>צילום תעודת משלוח או קבלה</h3>${photos('doc', l.doc)}</section>
       ${field ? `<section class="card set"><h3>לפני המיון</h3>${photos('before', l.before)}</section><section class="card set"><h3>מה לוקחים</h3>${photos('taken', l.taken)}</section>` : ''}</div>
-      <section class="card set"><h3>מה הגיע</h3><div class="lines">${(l.items || []).map(i => `<div class="ln"><span class="g"><b>${esc(i.plot || 'בלי שם חלקה')}</b><small>${esc([prodOf(i), i.len, i.state, i.sorted && 'ממוין', i.packed && 'ארוז', i.cut && `נקטף ${new Date(i.cut + 'T12:00').toLocaleDateString('he-IL')}`].filter(Boolean).join(' · '))}</small></span><span>${int(i.ret) ? `${fmt(int(i.qty))} פחות ${fmt(int(i.ret))} חזרות` : ''}</span><strong>${fmt(int(i.qty) - int(i.ret))}</strong></div>`).join('') || '<p class="muted">עוד לא נרשמה כמות.</p>'}</div>
+      <section class="card set"><h3>מה הגיע</h3><div class="lines">${(l.items || []).map(i => `<div class="ln"><span class="g"><b>${esc(i.plot || 'בלי שם חלקה')}</b><small>${esc([prodOf(i), i.len, stateName(i.state), i.sorted && 'ממוין', i.packed && 'ארוז', i.cut && `נקטף ${new Date(i.cut + 'T12:00').toLocaleDateString('he-IL')}`].filter(Boolean).join(' · '))}</small></span><span>${int(i.ret) ? `${fmt(int(i.qty))} פחות ${fmt(int(i.ret))} חזרות` : ''}</span><strong>${fmt(int(i.qty) - int(i.ret))}</strong></div>`).join('') || '<p class="muted">עוד לא נרשמה כמות.</p>'}</div>
         <div class="sum"><div class="due"><span>סה״כ</span><b>${fmt(l.net || 0)}</b></div>${owner() && cost ? `<div><span>עלות כולל מע״מ</span><b class="ltr">${esc(money(Math.round(cost * VAT * 100) / 100))}</b></div>` : ''}</div>
         <a class="btn btn--ghost" href="#/t/loads/${esc(l.id)}/edit">${icon('edit')}<span>עריכה</span></a></section>
       <section class="card set"><h3>מה יצא מהמיון</h3><div class="lines">${Object.entries(by).map(([k, n]) => `<div class="ln"><b>${esc(k)}</b><span>${pct(n)}</span><strong>${fmt(n)}</strong></div>`).join('') || '<p class="muted">מוסיפים משטח, והסיכום מתמלא לבד.</p>'}</div>

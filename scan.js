@@ -151,7 +151,8 @@
       if (d.supplier) put(F(form, 'sup'), d.supplier.name, log, 'ספק'); else log.miss.push('ספק');
       put(F(form, 'docno'), d.docNo, log, 'מספר תעודה'); put(F(form, 'driver'), d.driver, log, 'נהג');
       const dt = F(form, 'ldate'); if (dt) { if (d.date && dt.value !== d.date) log.kept.push(`תאריך: ${he(d.date)}`); } else if (d.date && d.date !== new Date().toLocaleDateString('sv-SE')) log.kept.push(`תאריך במסמך: ${he(d.date)}`);
-      const items = d.items.filter(i => i.qty); if (!items.length) { log.hand = true; if (d.docNo) log.unsure.push(`מספר תעודה ${d.docNo}`); return void log.miss.push('כמויות'); }
+      let items = d.items.filter(i => i.qty); if (!items.length) { log.hand = true; if (d.docNo) log.unsure.push(`מספר תעודה ${d.docNo}`); items = (d.hand?.rows || []).map(x => ({ qty: x.opts ? '' : x.q.v, price: x.price, len: 'רגיל', plot: '', what: '' })); }
+      if (!items.length) return void log.miss.push('כמויות'); if (log.hand) log.miss.push('סוג');
       if (!empty(form, '[data-item]', ['qty', 'plot', 'prod'])) return void log.kept.push('שורות: כבר מילאת, ולכן לא שיניתי');
       addRows(form, '[data-item]', 'item', items, (r, i) => { force(K(r, 'prod'), i.g ? kit.gradeName(i.g) : i.good || i.what); force(K(r, 'plot'), i.plot); force(K(r, 'len'), i.len); force(K(r, 'qty'), i.qty); force(K(r, 'price'), i.price); });
       log.done.push(items.length === 1 ? 'שורה אחת' : `${items.length} שורות`);
@@ -177,7 +178,7 @@
       n ? log.done.push(n === 1 ? 'כמות מסוג אחד' : `כמויות מ־${n} סוגים`) : log.miss.push('כמויות');
     },
     ret(form, d, log) {
-      const q = d.count || d.items.reduce((a, i) => a + i.qty, 0); q ? put(F(form, 'qty'), q, log, 'כמה לולבים') : log.miss.push('כמות');
+      const hr = d.hand?.rows || []; if (hr.length) log.hand = true; const q = d.count || d.items.reduce((a, i) => a + i.qty, 0) || (hr.length === 1 && !hr[0].opts ? hr[0].q.v : 0); q ? put(F(form, 'qty'), q, log, 'כמה לולבים') : log.miss.push('כמות');
       const g = [...new Set(d.items.map(i => i.g).filter(Boolean))]; if (g.length === 1) put(F(form, 'prod'), kit.gradeName(g[0]), log, 'סוג');
       put(F(form, 'reason'), d.reason, log, 'מה הבעיה'); if (d.supplier) put(F(form, 'from'), 's:' + d.supplier.id, log, 'ספק'); if (d.customer && !F(form, 'who').closest('[data-dry]').hidden) put(F(form, 'who'), 'c:' + d.customer.id, log, 'לקוח');
       const dt = F(form, 'date'); if (d.date && dt.value === new Date().toLocaleDateString('sv-SE') && dt.value !== d.date) { dt.value = d.date; dt.classList.add('got'); log.done.push('תאריך'); }
@@ -201,7 +202,7 @@
   function show(at, d, log) {
     const li = (t, a) => a.length ? `<p><b>${t}</b> ${a.map(esc).join(' · ')}</p>` : '';
     panel(at, `<h4>${log.done.length ? 'הצילום נקרא' : 'לא מצאתי מה למלא'}</h4>${li('מולא:', log.done)}${li('לא נמצא:', log.miss)}${li('כתוב בצילום, ולא שיניתי:', log.kept)}${d.off ? `<p class="scan__w">השורות מסתכמות ב־${fmt(d.off[0])}, ובמסמך כתוב ${fmt(d.off[1])}. בדוק את הכמויות.</p>` : ''}${log.note.map(x => `<p>${esc(x)}</p>`).join('')}
-      ${log.hand && (d.docNo || d.supplier) ? '<p class="scan__w">לא מצאתי כמויות מודפסות. כתב יד הקורא עוד לא יודע לקרוא, אז את הכמות והסוג צריך להקליד.</p>' : ''}
+      ${d.hand?.rows.length ? `<div class="scan__h"><b>קראתי מכתב היד. בדוק שזה נכון:</b>${d.hand.rows.map((x, i) => `<p><img src="${x.img}" alt="הכמות כפי שנכתבה"><span>${x.opts ? `מה כתוב כאן? ${x.opts.map(v => `<button type="button" class="btn btn--ghost btn--sm" data-hand="${i}:${v}"><span>${fmt(v)}</span></button>`).join(' ')}` : `כמות <b>${fmt(x.q.v)}</b>`}${x.price ? ` · מחיר <b>${x.price}</b>` : ''}</span></p>`).join('')}</div>` : log.hand && (d.docNo || d.supplier) ? '<p class="scan__w">הכמות לא נקראה, כנראה כי היא כתובה ביד ולא ברורה. צריך להקליד אותה.</p>' : ''}
       ${d.skip ? `<p class="scan__w">${d.skip === 1 ? 'שורה אחת במסמך לא נקראה' : `${d.skip} שורות במסמך לא נקראו`}. צריך להשלים אותן ידנית.</p>` : ''}
       ${(x => x.length ? `<p class="scan__w">לא בטוח, בדוק במיוחד: ${esc(x.join(' · '))}</p>` : '')(log.unsure || [])}
       <p class="scan__c">${log.done.length ? 'בדוק מול הצילום לפני שמירה.' : 'אפשר לצלם שוב מקרוב, ישר ובאור טוב, או למלא ידנית.'}</p>${d.text.length ? `<details><summary>כל מה שנקרא</summary><pre dir="rtl">${esc(d.text.join('\n'))}</pre></details>` : ''}`, log.done.length ? 'ok' : 'bad');
@@ -211,12 +212,14 @@
     let d = null, lines = [];
     for (const [i, f] of files.slice(0, 4).entries()) {
       const say = p => panel(at, `<h4>קורא את הצילום${files.length > 1 ? ` ${i + 1} מתוך ${Math.min(4, files.length)}` : ''}... ${p ? Math.round(p * 100) + '%' : ''}</h4><p class="scan__c">הקריאה נעשית במכשיר שלך, והצילום לא נשלח לזיהוי. בפעם הראשונה זה לוקח קצת יותר.</p>`);
-      say(0); const pic = await image(f), ls = await window.OCR.scan(pic, kind === 'pallet' ? p => say(p * 0.6) : say), x = understand(ls); if (kind === 'pallet') x.pal = await pallets(pic, p => say(0.6 + p * 0.4)); lines = lines.concat(ls);
-      if (!d) d = x; else { d.text.push('', ...x.text); d.items.push(...x.items); for (const k of ['date', 'docNo', 'driver', 'track', 'code', 'method', 'by', 'reason', 'supplier', 'customer', 'year']) d[k] = d[k] || x[k]; d.total = d.total || x.total; d.count += x.count; d.skip += x.skip; Object.assign(d.rounds, x.rounds); d.off = d.off || x.off; if (x.pal) d.pal = [...(d.pal || []), ...x.pal.filter(p => !(d.pal || []).some(o => o.code === p.code))]; }
+      say(0); const pic = await image(f), ls = await window.OCR.scan(pic, kind === 'pallet' ? p => say(p * 0.6) : say), x = understand(ls); if (['load', 'order', 'ret'].includes(kind) && !x.items.some(i => i.qty)) { x.hand = await window.HAND?.read(ls).catch(() => null); if (x.hand?.date) x.date = x.hand.date; }
+      if (kind === 'pallet') x.pal = await pallets(pic, p => say(0.6 + p * 0.4)); lines = lines.concat(ls);
+      if (!d) d = x; else { d.text.push('', ...x.text); d.items.push(...x.items); for (const k of ['date', 'docNo', 'driver', 'track', 'code', 'method', 'by', 'reason', 'supplier', 'customer', 'year']) d[k] = d[k] || x[k]; d.total = d.total || x.total; d.count += x.count; d.skip += x.skip; Object.assign(d.rounds, x.rounds); d.off = d.off || x.off; if (x.hand) d.hand = d.hand ? { ...d.hand, rows: [...d.hand.rows, ...x.hand.rows] } : x.hand; if (x.pal) d.pal = [...(d.pal || []), ...x.pal.filter(p => !(d.pal || []).some(o => o.code === p.code))]; }
     }
     return { d, lines };
   }
   const fill = (form, kind, { d, lines }, at) => { const log = { done: [], miss: [], kept: [], note: [], unsure: ['load', 'order', 'ret'].includes(kind) ? d.items.filter(i => i.guess || i.fixed || i.doubt || !i.qty && !i.box || !i.g && !i.good).map(i => `${i.g ? kit.gradeName(i.g) : i.good || i.what || 'שורה בלי סוג'}${i.qty ? ` ${fmt(i.qty)}` : ', חסרה כמות'}`) : [] }; if (kind === 'load') seen = [form, d.ids || []];
+    if (d.hand?.date && d.date === d.hand.date) log.unsure.push(`תאריך ${he(d.date)}, כתוב ביד`);
     if (d.any || d.items.length || d.text.length || d.pal?.length) FILL[kind](form, d, log, lines); show(at, d, log); };
   App.scan = { understand, labels, pallets };
   root.addEventListener('change', e => { // בשלב הראשון, לפני שההעלאה מרוקנת את השדה
@@ -235,6 +238,10 @@
       } catch (x) { if (at.isConnected) panel(at, `<h4>הצילום לא נקרא</h4><p>${x?.message === 'photo' ? 'התמונה לא נפתחה. נסה תמונה אחרת.' : navigator.onLine === false ? 'בפעם הראשונה צריך קליטה כדי להוריד את הקורא. התמונה נשמרת, ואפשר למלא ידנית.' : 'התמונה נשמרת, ואפשר למלא ידנית או לצלם שוב.'}</p>`, 'bad'); }
     });
   }, true);
+  root.addEventListener('click', e => { // בחירה בין שתי קריאות של אותו כתב יד
+    const b = e.target.closest('[data-hand]'); if (!b) return; const [i, v] = b.dataset.hand.split(':'), form = b.closest('form'), el = form.dataset.load ? K(form.querySelectorAll('[data-item]')[+i], 'qty') : F(form, 'qty'); if (!el) return;
+    force(el, v); el.classList.add('got'); b.parentElement.querySelectorAll('[data-hand]').forEach(x => { x.classList.toggle('btn--primary', x === b); x.classList.toggle('btn--ghost', x !== b); });
+  });
   root.addEventListener('input', e => { if (e.target.id === 'code' && e.isTrusted) e.target.dataset.touched = '1'; if (e.isTrusted) e.target.classList.remove('got'); });
   root.addEventListener('click', e => { if (!e.target.closest('[data-scan-go]') || !pending) return; location.hash = `#/t/loads/${pending.id}/edit`; });
   new MutationObserver(() => { const f = pending && root.querySelector(`form[data-load="${CSS.escape(pending.id)}"]`); if (!f) return; const r = pending.r; pending = null; setTimeout(() => { if (f.isConnected) fill(f, 'load', r, f.querySelector('#docno')); }, 60); }).observe(root, { childList: true });

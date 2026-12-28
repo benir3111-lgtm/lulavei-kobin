@@ -49,7 +49,7 @@
 
   async function scan(src, tell = () => {}) {
     const { heb: A, dig: D } = await engine(), k = Math.min(2.5, 2200 / Math.max(src.width, src.height)); let c = canvas(src.width * k, src.height * k), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
-    let z = clean(c); const a = tilt(z); if (Math.abs(a) >= 0.5) z = clean(turn(c, -a));
+    let z = clean(c); const a = tilt(z); if (Math.abs(a) >= 0.5) { c = turn(c, -a); z = clean(c); }
     const cells = boxes(z).slice(0, 220), say = async (w, c, high) => { const { data } = await w.recognize(crop(z, c, high)); return { t: tidy(data.text), s: data.confidence }; };
     // תא של מספר: אם נקראו פחות ספרות ממה שרואים, קוראים שוב בגודל אחר. נקודה עשרונית שנמחקה בצילום מזוהה לפי הרווח שהשאירה
     async function number(c) {
@@ -102,7 +102,8 @@
     const lines = [], live = cells.filter(c => c.t && (c.s > 25 || /\d/.test(c.t))).sort((p, q) => q.x1 - p.x1);
     for (const c of live) { const cy = (c.y0 + c.y1) / 2; let to = null, near = 1e9; for (const l of lines) { const e = l[l.length - 1], [ex, ey] = mid(e), d = Math.abs(cy - ey - slope(cy) * (mid(c)[0] - ex)); if (d < Math.max(e.H, c.H) * 0.75 && d < near) { to = l; near = d; } } to ? to.push(c) : lines.push([c]); }
     const abc = live.filter(c => /[A-Za-z]{2}/.test(c.t)).length; if (abc > live.filter(c => heb.test(c.t)).length) lines.forEach(l => l.reverse()); // מסמך באנגלית נקרא משמאל לימין
-    return lines.sort((p, q) => p[0].y0 - q[0].y0).map(l => l.map(c => ({ t: c.t, s: Math.round(c.s), x: Math.round((c.x0 + c.x1) / 2), y: Math.round((c.y0 + c.y1) / 2), h: c.H })));
+    const out = lines.sort((p, q) => p[0].y0 - q[0].y0).map(l => l.map(c => ({ t: c.t, s: Math.round(c.s), x: Math.round((c.x0 + c.x1) / 2), y: Math.round((c.y0 + c.y1) / 2), h: c.H })));
+    out.pic = c; return out; // הצילום הישר, בשביל כתב היד
   }
   // משטח: פעמיים בגודל קטן בשביל הדף הגדול, ואחר כך חלק אחרי חלק בהגדלה בשביל המדבקות
   async function pallet(src, tell = () => {}) {

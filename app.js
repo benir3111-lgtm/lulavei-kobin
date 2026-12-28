@@ -208,6 +208,7 @@
       if (App.stamp) App.stamp(tableId, clean, existing);
       if (!clean.id) clean.id = uid();
       if (!existing) clean.created_at = clean.created_at || now;
+      App.mine?.(clean.id);
       if (LIVE) {
         const { id, created_at, updated_at, _sample, ...data } = clean;
         const { error } = await sb.from('records').upsert({ id, workspace_id: ws.id, table_name: tableId, data, updated_at: now, ...(!existing && row.created_at ? { created_at: row.created_at } : {}) }); // רשומה משוחזרת חוזרת עם השעה המקורית שלה
@@ -222,6 +223,7 @@
       // קודם נשמר עותק ב"דברים שנמחקו", ורק אחר כך מוחקים. אם העותק לא נשמר, לא מוחקים
       const row = tableId !== 'trash' && (DB.rows[tableId] || []).find(r => r.id === id);
       const kept = row && !row._sample && await api.save('trash', { t: tableId, row: { ...row }, at: new Date().toISOString() });
+      App.mine?.(id);
       if (LIVE) { const { error } = await sb.from('records').delete().eq('id', id); if (error) { if (kept) await api.remove('trash', kept.id).catch(() => {}); throw error; } }
       DB.rows[tableId] = (DB.rows[tableId] || []).filter(r => r.id !== id);
       if (!LIVE) Demo.persist();
@@ -339,6 +341,7 @@
       : `<div class="greet"><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}</h1><p>${esc(new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>`;
     return `${theme === 'photo-immersive' ? '' : topHtml(DB.settings.name || BP.name)}
       ${header}
+      ${App.homeTop ? App.homeTop() : ''}
       <div class="kpis">${kpis}</div>
       ${BP.quick.length ? `<div class="quick">${BP.quick.map(q => `<a class="chip-btn" href="${q.href}">${icon(q.icon || 'plus')}${esc(q.label)}</a>`).join('')}</div>` : ''}
       ${App.homeExtra ? App.homeExtra() : ''}
@@ -536,7 +539,7 @@
     get role() { return role; },
     get ws() { return ws; },
     get sb() { return sb; },
-    rpc: async (name, args) => { const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; },
+    rpc: async (name, args) => { Object.values(args || {}).forEach(v => typeof v === 'string' && v.length === 36 && App.mine?.(v)); const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; },
     reload: () => refresh(true)
   };
   window.LazyApp = {
@@ -826,7 +829,7 @@
     const busy = root.querySelector('form.form, .ph .wait, .ph .fail') || document.querySelector('dialog[open]') || document.activeElement?.matches('input:not([type=checkbox]), textarea, select');
     if (!LIVE || pulling || document.hidden || (busy && !force)) return;
     pulling = true;
-    try { await pull(); const y = scrollY; render(); scrollTo(0, y); } catch { /* ננסה שוב בפעם הבאה */ } finally { pulling = false; }
+    try { await pull(); if (role === 'owner') App.changed?.(); const y = scrollY; render(); scrollTo(0, y); } catch { /* ננסה שוב בפעם הבאה */ } finally { pulling = false; }
   }
   // המידע האמיתי מהתוכנית נכנס לענן בכניסה של בעל העסק. אם זה לא הצליח, המערכת נפתחת כרגיל ומנסים שוב בכניסה הבאה
   let liveNote = '';
@@ -873,6 +876,7 @@
       ({ data: { session } } = await sb.auth.getSession());
       if (!session) { renderLogin(); sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s) location.reload(); }); return; }
       await loadLive();
+      if (role === 'owner') App.changed?.(); // נקודת ההתחלה להתראות
       const nk = STORE_KEY + ':phone';
       if (localStorage.getItem(nk + ':new')) helpers.rpc('kobin_staff_phone', { p_phone: localStorage.getItem(nk) }).then(() => localStorage.removeItem(nk + ':new')).catch(() => {});
       applyTheme();

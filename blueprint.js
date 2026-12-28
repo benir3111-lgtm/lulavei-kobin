@@ -143,7 +143,7 @@ window.BLUEPRINT = {
   // תפריט: חמישה יעדים בטלפון. wide מופיע רק במחשב
   nav: [
     { href: '#/', icon: 'home', label: 'בית', key: 'home' },
-    { href: '#/t/loads', icon: 'truck', label: 'ספק', key: 'loads' },
+    { href: '#/t/loads', icon: 'truck', label: 'ספקים', key: 'loads' },
     { href: '#/x/sort', icon: 'board', label: 'מיון', key: 'x-sort' },
     { href: '#/x/ships', icon: 'camera', label: 'משלוחים יוצאים', key: 'x-ships' },
     { href: '#/t/orders', icon: 'list', label: 'הזמנות', key: 'orders' },
@@ -157,7 +157,7 @@ window.BLUEPRINT = {
   more: [
     { view: 'returns', label: 'חזרות והתייבשות', icon: 'box', sub: 'מה חזר מהמיון ומלקוחות, ולאיזה ספק להחזיר' },
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
-    { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'מה הוזמן, מה יש, מה יצא ומה נשאר, בכל יום' },
+    { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'הוזמן, נשלח ושאר: יומי, שבועי וכללי' },
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
     { view: 'debts', label: 'חובות', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },
     { view: 'links', label: 'קישור לסוחרים', icon: 'chat', sub: 'הטופס שבו סוחר מזמין לבד' },

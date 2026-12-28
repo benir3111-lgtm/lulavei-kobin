@@ -1,0 +1,63 @@
+// כמה נכנס במכולה: לפי מידות המכולה והקרטון, או לפי משטחים. מידות הקרטון נשמרות בענן, כדי שלא ימלאו אותן כל פעם
+(function () {
+  'use strict';
+  const App = window.LazyApp, h = App.helpers, { esc } = h;
+  // מידות פנים מקובלות בס״מ: אורך, רוחב, גובה. בקירור הגובה הוא עד קו הטעינה. המספר האחרון: כמה משטחים של 100 על 120 נכנסים בדרך כלל על הרצפה
+  const BOX = { '20': ['20 רגל', 589, 235, 239, 10], '40': ['40 רגל', 1203, 235, 239, 20], hc: ['40 רגל גבוהה', 1203, 235, 269, 20], rf: ['40 רגל קירור', 1158, 229, 240, 20], my: ['מידה אחרת', 0, 0, 0, ''] };
+  const num = v => Math.max(0, parseFloat(String(v ?? '').replace(/[^\d.]/g, '')) || 0), fmt = n => Math.floor(n).toLocaleString('en-US');
+  const def = { type: '40', mode: 'free' };
+  let S = null, saving = 0;
+  const st = () => S || (S = { ...def, ...(h.settings.container || {}) });
+  const size = () => { const s = st(); return s.type === 'my' ? [num(s.cl), num(s.cw), num(s.ch)] : BOX[s.type].slice(1, 4); };
+  // כמה מלבנים נכנסים ברצפה: חלק מהאורך בכיוון אחד, והשאר בכיוון השני
+  function floor(A, B, a, b) {
+    let best = 0;
+    for (const [L, W] of [[A, B], [B, A]]) for (const [x, y] of [[a, b], [b, a]]) for (let i = 0; i <= Math.floor(L / x); i++) best = Math.max(best, i * Math.floor(W / y) + Math.floor((L - i * x) / y) * Math.floor(W / x));
+    return best;
+  }
+  function fit([L, W, H], [a, b, c], side) {
+    if (![L, W, H, a, b, c].every(x => x > 0) || Math.min(a, b, c) < 5) return 0; // פחות מ־5 ס״מ זו טעות הקלדה
+    return Math.max(...(side ? [[a, b, c], [a, c, b], [b, c, a]] : [[a, b, c]]).map(([x, y, z]) => Math.floor(H / z) * floor(L, W, x, y)));
+  }
+  App.containerFit = fit;
+  const pallets = () => { const s = st(); return s['pn_' + s.type] ?? BOX[s.type][4]; };
+  const inp = (k, label, v) => `<label class="mini"><span>${label}</span><input data-box="${k}" inputmode="decimal" dir="ltr" maxlength="6" autocomplete="off" value="${esc(v ?? '')}"></label>`;
+  const pills = (name, list, v) => `<div class="pills">${list.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}" ${k === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  function result() {
+    const s = st(), C = size(), dims = [num(s.l), num(s.w), num(s.h)], per = num(s.per), free = s.mode === 'free';
+    const n = free ? fit(C, dims, s.side) : Math.floor(num(pallets())) * Math.floor(num(s.pc));
+    if (!n) return `<p class="muted">${!free ? 'כותבים כמה קרטונים יש על משטח, והתוצאה מופיעה כאן.' : C.some(x => !x) ? 'כותבים את מידות המכולה.' : dims.some(x => !x) ? 'כותבים אורך, רוחב וגובה של קרטון, והתוצאה מופיעה כאן.' : 'הקרטון לא נכנס במכולה. כדאי לבדוק שהמידות בס״מ.'}</p>`;
+    const full = free ? Math.round(n * dims[0] * dims[1] * dims[2] / (C[0] * C[1] * C[2]) * 100) : 0;
+    const packs = (h.rows.grades || []).filter(g => num(g.pack));
+    const wait = (h.rows.orders || []).filter(o => ['אושרה', 'באריזה', 'מוכנה'].includes(o.status) && o.delivery === 'משלוח לחו״ל').reduce((a, o) => a + (o.lines || []).reduce((x, l) => x + App.kit.unitsOf(l), 0), 0);
+    return `<div class="kpis one"><div class="kpi"><b class="ltr">${fmt(n)}</b><span>קרטונים במכולה</span></div>${per ? `<div class="kpi"><b class="ltr">${fmt(n * per)}</b><span>לולבים במכולה</span></div>` : ''}</div>
+      ${full ? `<p class="muted">הקרטונים ממלאים ${full}% מנפח המכולה.</p>` : ''}
+      ${!per && packs.length ? `<table class="sumt"><thead><tr><th scope="col">סוג</th><th scope="col">בקרטון</th><th scope="col">לולבים במכולה</th></tr></thead><tbody>${packs.map(g => `<tr><th scope="row">${esc(g.name)}</th><td>${fmt(num(g.pack))}</td><td><b class="ltr">${fmt(n * num(g.pack))}</b></td></tr>`).join('')}</tbody></table>` : ''}
+      ${per && wait ? `<p>בהזמנות לחו״ל שאושרו ועוד לא יצאו יש <b>${fmt(wait)}</b> לולבים. זה ${Math.ceil(wait / per) > n ? `יותר ממכולה אחת: צריך <b>${Math.ceil(Math.ceil(wait / per) / n)}</b> מכולות` : `<b>${Math.max(1, Math.round(Math.ceil(wait / per) / n * 100))}%</b> ממכולה`}.</p>` : ''}
+      <p class="muted">זה חישוב לפי מידות, בלי משקל. בפועל נכנס קצת פחות, בגלל מרווחים וסידור.</p>`;
+  }
+  App.view('container', () => {
+    const s = st(), C = size();
+    return `${h.top('כמה נכנס במכולה', '', '#/more')}
+      <section class="card set"><h3>איזו מכולה</h3>${pills('boxtype', Object.entries(BOX).map(([k, v]) => [k, v[0]]), s.type)}
+        ${s.type === 'my' ? `<div class="f"><div class="r3">${inp('cl', 'אורך', s.cl)}${inp('cw', 'רוחב', s.cw)}${inp('ch', 'גובה', s.ch)}</div></div>` : `<p class="muted">מידות פנים מקובלות: ${C.join(' × ')} ס״מ. אצל חברת השילוח זה יכול להיות מעט שונה.</p>`}</section>
+      <section class="card set"><h3>איך מעמיסים</h3>${pills('boxmode', [['free', 'קרטונים בלי משטחים'], ['pal', 'על משטחים']], s.mode)}
+        ${s.mode === 'free' ? `<div class="f"><span>מידות הקרטון בס״מ</span><div class="r3">${inp('l', 'אורך', s.l)}${inp('w', 'רוחב', s.w)}${inp('h', 'גובה', s.h)}</div></div>
+          <div class="f"><label class="switch">אפשר להשכיב את הקרטון על הצד<input type="checkbox" name="boxside" ${s.side ? 'checked' : ''}></label></div>`
+    : `<div class="f"><div class="r2">${inp('pn', 'משטחים במכולה', pallets())}${inp('pc', 'קרטונים על משטח', s.pc)}</div></div>`}
+        <div class="f"><div class="r2">${inp('per', 'לולבים בקרטון', s.per)}</div></div></section>
+      <section class="card set boxres"><h3>מה נכנס</h3><div data-fit aria-live="polite">${result()}</div></section>`;
+  });
+  const keep = () => { clearTimeout(saving); saving = setTimeout(() => { saving = 0; h.saveSettings({ container: S }).catch(() => h.toast('המידות לא נשמרו. נסה שוב')); }, 900); };
+  document.addEventListener('input', e => {
+    const k = e.target.dataset?.box; if (!k) return;
+    st()[k === 'pn' ? 'pn_' + S.type : k] = e.target.value.trim(); document.querySelector('[data-fit]').innerHTML = result(); keep();
+  });
+  document.addEventListener('change', e => {
+    const n = e.target.name; if (!['boxtype', 'boxmode', 'boxside'].includes(n)) return;
+    if (n === 'boxside') st().side = e.target.checked; else st()[n === 'boxtype' ? 'type' : 'mode'] = e.target.value;
+    const y = scrollY; h.render(); scrollTo(0, y); keep();
+  });
+  // המידות של איש הצוות השני מופיעות כשנכנסים שוב למסך
+  addEventListener('hashchange', () => { if (!/^#\/x\/container/.test(location.hash) && !saving) S = null; });
+})();

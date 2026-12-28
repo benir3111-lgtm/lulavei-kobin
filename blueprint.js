@@ -159,6 +159,7 @@ window.BLUEPRINT = {
   more: [
     { view: 'returns', label: 'חזרות והתייבשות', icon: 'box', sub: 'מה חזר מהמיון ומלקוחות, ולאיזה ספק להחזיר' },
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
+    { view: 'container', label: 'כמה נכנס במכולה', icon: 'truck', sub: 'כמה קרטונים וכמה לולבים, לפי סוג המכולה' },
     { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'הוזמן, נשלח ושאר: יומי, שבועי וכללי' },
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
     { view: 'debts', label: 'גביה ותשלום', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },

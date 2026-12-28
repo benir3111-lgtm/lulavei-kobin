@@ -5,13 +5,14 @@
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   let ready = null;
   // שני קוראים: עברית, ומספרים בלבד. נטענים רק בפעם הראשונה שסורקים, ונשמרים במכשיר
-  const engine = () => ready = ready || (async () => {
+  const LIMIT = 90000; // אם הקורא לא נטען, אומרים את זה ולא נשארים תקועים
+  const engine = () => ready = ready || Promise.race([new Promise((ok, no) => setTimeout(() => no(new Error('engine')), window.OCR.limit || LIMIT)), (async () => {
     if (!window.Tesseract) await load('ocr/tesseract.min.js');
     const at = p => new URL(p, document.baseURI).href, o = { workerPath: at('ocr/worker.min.js'), corePath: at('ocr/'), langPath: at('ocr'), workerBlobURL: false };
     const [heb, dig] = await Promise.all([Tesseract.createWorker('heb', 1, o), Tesseract.createWorker('eng', 1, o)]);
     await Promise.all([heb.setParameters({ tessedit_pageseg_mode: '7' }), dig.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,/-:' })]);
     return { heb, dig };
-  })().catch(e => { ready = null; throw e; });
+  })()]).catch(e => { ready = null; throw e; });
 
   function turn(src, deg) { if (!deg) return src; const a = deg * Math.PI / 180, w = src.width, h = src.height, c = canvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate(a); x.drawImage(src, -w / 2, -h / 2); return c; }
   // אפור עם תאורה אחידה, ושחור-לבן בלי קווי טבלה

@@ -20,6 +20,16 @@
     }).sort((a, b) => a.name.localeCompare(b.name, 'he'));
   }
   const low = x => x * (1 - pct / 100), high = x => x * (1 + pct / 100), cell = x => `<td><bdi dir="ltr">${fmt(x)}</bdi></td>`;
+  // תיעוד בצילום: כל תמונה נשמרת עם הזמן שבו נוספה
+  const pics = r => Array.isArray(r?.photos) ? r.photos.filter(x => x?.p) : [];
+  const stamp = at => at ? new Date(at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  App.over['harvest/extra'] = r => pics(r).length ? `<section class="card set"><h3>תיעוד בצילום</h3><div class="ph ph--when">${pics(r).map(x => `<div>${App.flow.photos('seen', [x.p], false)}<small>${esc(stamp(x.at))}</small></div>`).join('')}</div></section>` : '';
+  const formOf = () => document.querySelector('[data-form="harvest"]'), rendered = App.after;
+  App.after = el => {
+    const f = formOf(), at = f?.querySelector('[data-f="notes"]');
+    if (at && !f.querySelector('.ph')) at.insertAdjacentHTML('beforebegin', `<div class="f"><span>תיעוד בצילום</span>${App.flow.photos('plot', pics(rows('harvest').find(r => r.id === f.dataset.id)).map(x => x.p))}</div>`);
+    rendered(el);
+  };
   App.view('plots', () => {
     const list = plots(), Y = season(), sum = list.reduce((a, p) => a + p.exp, 0);
     const add = (q = '') => `#/t/harvest/new${q}`;
@@ -27,7 +37,7 @@
       ${p.n ? `<table class="sumt"><thead><tr><th scope="col">סבב</th><th scope="col">צפי</th><th scope="col">לרעה</th><th scope="col">לטובה</th></tr></thead><tbody>${p.rounds.map(x => `<tr><th scope="row">סבב ${x.i}${x.times < p.n ? `<small>היה ב־${x.times} מתוך ${p.n} שנים</small>` : ''}</th>${cell(x.avg)}${cell(low(x.avg))}${cell(high(x.avg))}</tr>`).join('')}<tr class="all"><th scope="row">כל העונה</th>${cell(p.exp)}${cell(low(p.exp))}${cell(high(p.exp))}</tr></tbody></table>
         <p class="muted">${p.n === 1 ? 'לפי שנה אחת בלבד' : `ממוצע של ${p.n} שנים`}.</p>` : '<p class="muted">עוד אין שנה קודמת, ולכן אין צפי.</p>'}
       ${p.came ? `<p>הגיע במשאיות ב־${Y}: <b>${fmt(p.came)}</b>${p.n ? `. נשאר לפי הצפי: <b>${fmt(Math.max(0, p.exp - p.came))}</b>` : ''}</p>` : ''}
-      <details data-plot="${esc(p.k)}" ${open.has(p.k) ? 'open' : ''}><summary>שנים קודמות (${p.all.length})</summary><ul class="yrs">${p.all.map((r, i) => { const t = total(r), b = p.all[i + 1] && total(p.all[i + 1]), c = b ? Math.round((t / b - 1) * 100) : null; return `<li><a href="#/t/harvest/${esc(r.id)}"><b>${esc(r.year)}</b><span>${R.filter(j => num(r['r' + j])).map(j => `סבב ${j}: ${fmt(num(r['r' + j]))}`).join(' · ')}${r.notes ? `<br>${esc(r.notes)}` : ''}</span><strong>${fmt(t)}${c === null ? '' : `<small class="${c < 0 ? 'neg' : ''}"><bdi dir="ltr">${c > 0 ? '+' : ''}${c}%</bdi></small>`}</strong>${icon('edit')}</a></li>`; }).join('')}</ul></details>
+      <details data-plot="${esc(p.k)}" ${open.has(p.k) ? 'open' : ''}><summary>שנים קודמות (${p.all.length})</summary><ul class="yrs">${p.all.map((r, i) => { const t = total(r), b = p.all[i + 1] && total(p.all[i + 1]), c = b ? Math.round((t / b - 1) * 100) : null; return `<li><a href="#/t/harvest/${esc(r.id)}"><b>${esc(r.year)}</b><span>${R.filter(j => num(r['r' + j])).map(j => `סבב ${j}: ${fmt(num(r['r' + j]))}`).join(' · ')}${r.notes ? `<br>${esc(r.notes)}` : ''}${r.created_at ? `<br>נרשם ${esc(App.moment(r))}` : ''}</span><strong>${fmt(t)}${c === null ? '' : `<small class="${c < 0 ? 'neg' : ''}"><bdi dir="ltr">${c > 0 ? '+' : ''}${c}%</bdi></small>`}</strong>${icon('edit')}</a>${pics(r).length ? App.flow.photos('seen', pics(r).map(x => x.p), false) : ''}</li>`; }).join('')}</ul></details>
       <a class="btn btn--ghost btn--sm" href="${add(`?plot=${encodeURIComponent(p.name)}`)}">${icon('plus')}<span>עוד שנה</span></a></section>`;
     return `${h.top('חלקות וצפי קטיף', '', '#/more')}
       ${list.some(p => p.n) ? `<section class="card set"><h3>צפי לעונת ${Y}</h3><div class="due plot__sum"><span>מכל החלקות</span><b>${fmt(sum)}</b></div><p>בין <b>${fmt(low(sum))}</b> ל־<b>${fmt(high(sum))}</b> לולבים</p>
@@ -45,6 +55,13 @@
     if (r.year < 2000 || r.year > new Date().getFullYear() + 1) return 'השנה צריכה להיות בארבע ספרות, למשל 2025';
     if (!total(r)) return 'צריך למלא כמה יצא לפחות בסבב אחד';
     if (rows('harvest').some(x => x.id !== r.id && key(x.plot) === key(r.plot) && num(x.year) === r.year)) return `${r.plot} בשנת ${r.year} כבר רשומה. אפשר לערוך אותה במסך החלקות`;
+    const f = formOf();
+    if (f) {
+      if (f.querySelector('.ph .wait')) return 'תמונה עוד עולה. רגע...';
+      if (f.querySelector('.ph .fail')) return 'יש תמונה שלא עלתה. לחץ עליה לניסיון נוסף';
+      const was = pics(r), now = new Date().toISOString(), list = App.flow.paths(f, 'plot');
+      if (list.length || was.length) r.photos = list.map(p => was.find(x => x.p === p) || { p, at: now });
+    }
     saved = Date.now();
     return '';
   };

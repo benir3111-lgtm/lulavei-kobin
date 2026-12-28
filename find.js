@@ -7,7 +7,7 @@
   let q = '', all = '';
   // כל המילים של הרשומה: השדות שלה, וגם השורות שבתוכה (סוגים, חלקות, למי מיועד)
   function words(t, r) {
-    const inner = [...(r.lines || []), ...(r.items || [])].map(l => [l.g && h.titleOf(h.table('grades'), (h.rows.grades || []).find(g => g.id === l.g)), l.who, l.len, l.prod, l.plot, l.state, l.state === 'ישן' && 'מוקדם'].join(' '));
+    const inner = [...(r.lines || []), ...(r.items || [])].map(l => [l.x, l.g && h.titleOf(h.table('grades'), (h.rows.grades || []).find(g => g.id === l.g)), l.who, l.len, l.prod, l.plot, l.state, l.state === 'ישן' && 'מוקדם'].join(' '));
     return clean([h.titleOf(t, r), ...t.fields.filter(f => f.type !== 'photo' && f.type !== 'lines').map(f => h.display(t, f, r[f.id], r)), ...inner].join(' '));
   }
   function find() {

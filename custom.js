@@ -24,9 +24,13 @@
   // ---------- חישובים ----------
   const packOf = l => num(l.k) || num(byId('grades', l.g)?.pack) || 0;
   const unitsOf = l => num(l.c) * packOf(l) + num(l.u);
+  // מוצרים שאינם לולבים: שורה בהזמנה עם שם (x) במקום רמה. נכנסים לסכום ולאריזה, ולא נספרים כלולבים ולא במלאי
+  const GOODS = App.goods = ['נרתיקים', 'קורה', 'הדסים'];
+  const lulavOf = l => l.x ? 0 : unitsOf(l);
   const noPack = o => (o.lines || []).filter(l => num(l.c) && !packOf(l));
   const noPrice = o => (o.lines || []).filter(l => l.p === '' || l.p == null);
   const gradeName = id => byId('grades', id)?.name || 'רמה שנמחקה';
+  const lineName = l => l.x || gradeName(l.g);
   // המספר שהלקוח מזמין לפיו: מה שנכתב ברמה, ואם לא נכתב, לפי הסדר הקבוע ב-words.js
   const noOf = g => (g && (num(g.num) || (window.KOBIN_NO || {})[String(g.name || '').trim()])) || '';
   const gradeNo = id => noOf(byId('grades', id)), noTag = n => n ? `<i class="gno">${esc(n)}</i>` : '';
@@ -67,7 +71,7 @@
   // אפשר להזמין ולאשר גם מעל המלאי. מה שיש מתחלק לפי התור: מה שכבר ארוז, אחר כך לפי זמן האישור, ובסוף הזמנות חדשות.
   // שום דבר לא נשמר: ברגע שנרשם משטח או תיקון מלאי, מחושב מחדש מה עוד חסר
   const RANK = ['מוכנה', 'באריזה', 'אושרה', 'חדשה'];
-  const needOf = o => (o.lines || []).reduce((m, l) => (m[l.g] = (m[l.g] || 0) + unitsOf(l), m), {});
+  const needOf = o => (o.lines || []).filter(l => !l.x).reduce((m, l) => (m[l.g] = (m[l.g] || 0) + unitsOf(l), m), {});
   const queue = () => rows('orders').filter(o => RANK.includes(o.status)).map(o => ({ o, r: RANK.indexOf(o.status), t: new Date((o.status !== 'חדשה' && lastAt(o, 'אושרה')) || o.created_at || 0).getTime() || 0 })).sort((a, b) => a.r - b.r || a.t - b.t).map(x => x.o);
   let lackMemo = null;
   function lacks() {
@@ -85,9 +89,9 @@
     return left;
   }
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
-  App.linesText = ls => (ls || []).map(l => `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
+  App.linesText = ls => (ls || []).map(l => l.x ? `${l.x}: ${fmt(unitsOf(l))}` : `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
-  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, noPack, gradeName, gradeNo, lackSum, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
+  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf: lulavOf, lineName, noPack, gradeName, gradeNo, lackSum, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------
@@ -108,7 +112,7 @@
     const f = (id, v) => v ? `<div><dt>${esc(h.field(h.table('orders'), id).label)}</dt><dd>${esc(v)}</dd></div>` : '';
     const warn = [];
     if (noPack(o).length) warn.push(`חסר כמה לולבים יש בקרטון: ${noPack(o).map(l => gradeName(l.g)).join(', ')}. ממלאים במסך "רמות ומלאי".`);
-    if (noPrice(o).length) warn.push(`חסר מחיר: ${noPrice(o).map(l => gradeName(l.g)).join(', ')}.`);
+    if (noPrice(o).length) warn.push(`חסר מחיר: ${noPrice(o).map(lineName).join(', ')}.`);
     const lack = lackOf(o), lackText = Object.entries(lack).map(([g, n]) => `${gradeName(g)}: ${fmt(n)}`).join(', ');
     return `${h.top(o.number, '', '#/t/orders')}
       <section class="card detail-hero"><h2><a href="#/t/customers/${esc(o.customer)}">${esc(customerName(o))}</a></h2>
@@ -121,7 +125,7 @@
       <div class="actions">${c.phone ? `<a class="action" href="tel:+${h.intl(c.phone)}">${icon('phone')}<span>חיוג</span></a><a class="action action--wa" href="${wa}" target="_blank" rel="noopener">${icon('chat')}<span>וואטסאפ</span></a>` : ''}
         <a class="action" href="#/t/orders/${esc(o.id)}/edit">${icon('edit')}<span>עריכה</span></a></div>
       <section class="card set"><h3>כמות מכל רמה</h3>
-        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g">${noTag(gradeNo(l.g))}<b>${esc(gradeName(l.g))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} לולבים${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small>${lack[l.g] ? `<small class="miss">חסר ${fmt(lack[l.g])}</small>` : ''}</span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
+        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g">${noTag(gradeNo(l.g))}<b>${esc(lineName(l))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} ${l.x ? 'יחידות' : 'לולבים'}${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small>${lack[l.g] ? `<small class="miss">חסר ${fmt(lack[l.g])}</small>` : ''}</span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
         <div class="sum"><div><span>סה״כ</span><b class="ltr">${esc(money(o.total, o.currency))}</b></div><div><span>שולם</span><b class="ltr">${esc(money(o.paid, o.currency))}</b></div><div class="due"><span>נשאר לתשלום</span><b class="ltr">${esc(money(o.balance, o.currency))}</b></div></div>
         <a class="btn btn--primary" href="#/t/payments/new?customer=${encodeURIComponent(o.customer)}&order=${encodeURIComponent(o.id)}&amount=${o.balance > 0 ? o.balance : ''}">${icon('plus')}<span>תשלום</span></a>
       </section>
@@ -137,7 +141,7 @@
   function message(kind, o, c) {
     const eng = c.lang === 'אנגלית', n = String(o.number).replace(/\D/g, ''), who = c.contact || c.name;
     const date = o.ship ? new Date(o.ship + 'T12:00').toLocaleDateString(eng ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'long' }) : '';
-    const ls = (o.lines || []).map(l => (n => eng ? `- ${n}${en(gradeName(l.g))}: ${fmt(unitsOf(l))} lulavim` : `- ${n}${gradeName(l.g)}: ${fmt(unitsOf(l))} לולבים`)(gradeNo(l.g) ? `${gradeNo(l.g)} · ` : '')).join('\n');
+    const ls = (o.lines || []).map(l => l.x ? `- ${eng ? en(l.x) : l.x}: ${fmt(unitsOf(l))}` : (n => eng ? `- ${n}${en(gradeName(l.g))}: ${fmt(unitsOf(l))} lulavim` : `- ${n}${gradeName(l.g)}: ${fmt(unitsOf(l))} לולבים`)(gradeNo(l.g) ? `${gradeNo(l.g)} · ` : '')).join('\n');
     const sign = eng ? 'Kobin Lulavim' : 'לולבי קובין\nהלולב שגדולי הדור מברכים עליו';
     const total = noPrice(o).length ? '' : (eng ? `Total: ${money(o.total, o.currency)}` : `סה״כ: ${money(o.total, o.currency)}`);
     const T = eng ? {
@@ -154,16 +158,16 @@
 
   // ---------- הזמנה: טופס ----------
   const F = id => h.field(h.table('orders'), id);
-  function lastPrice(cid, gid, cur) { // המחיר האחרון של הלקוח הזה, ואם אין, מחיר הבסיס (בשקלים בלבד)
-    const past = rows('orders').filter(o => o.customer === cid && o.currency === cur).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).flatMap(o => o.lines || []).find(l => l.g === gid && l.p !== '' && l.p != null);
-    const was = past ? '' : App.pastPrice?.(cid, gid, cur); // ומהאקסל של עונות קודמות
-    return past ? past.p : was !== undefined ? was : cur === 'שקל' ? byId('grades', gid)?.price ?? '' : '';
+  function lastPrice(cid, gid, cur, x) { // המחיר האחרון של הלקוח הזה, ואם אין, מחיר הבסיס (בשקלים בלבד)
+    const past = rows('orders').filter(o => o.customer === cid && o.currency === cur).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).flatMap(o => o.lines || []).find(l => (x ? l.x === x : l.g === gid) && l.p !== '' && l.p != null);
+    const was = past ? '' : App.pastPrice?.(cid, x || gid, cur); // ומהאקסל של עונות קודמות
+    return past ? past.p : was !== undefined ? was : x ? '' : cur === 'שקל' ? byId('grades', gid)?.price ?? '' : '';
   }
   App.over['orders/form'] = (o, params) => {
     const v = o || App.likeOrder?.(params) || { customer: params.get('customer') || '', status: 'חדשה', lines: [] };
     const back = o ? `#/t/orders/${esc(o.id)}` : '#/t/orders';
     const known = [...rows('grades')].sort((a, b) => (noOf(a) || 999) - (noOf(b) || 999)).map(g => g.id);
-    const all = [...known, ...(v.lines || []).map(l => l.g).filter(g => !known.includes(g))];
+    const all = [...known, ...(v.lines || []).filter(l => !l.x).map(l => l.g).filter(g => !known.includes(g))];
     return `${h.top(o ? 'עריכת הזמנה' : 'הזמנה חדשה', '', back)}
       <form class="form" data-order="${o ? esc(o.id) : ''}" novalidate>
         ${h.fieldHtml(F('customer'), v.customer)}
@@ -172,6 +176,11 @@
           <div class="gl gl--h"><span></span><span>קרטונים</span><span>יחידות</span><span>מחיר ללולב</span></div>
           ${all.map(g => { const l = (v.lines || []).find(x => x.g === g) || {}; const inp = (k, val) => `<input data-k="${k}" type="text" inputmode="decimal" dir="ltr" value="${esc(val || (k === 'p' && val === 0 ? 0 : ''))}" aria-label="${esc(gradeName(g))} ${k === 'c' ? 'קרטונים' : k === 'u' ? 'יחידות' : 'מחיר'}">`;
             return `<div class="gl" data-g="${esc(g)}" data-pack="${packOf({ g, k: l.k })}"><b>${noTag(gradeNo(g))}<span>${esc(gradeName(g))}</span></b>${inp('c', l.c)}${inp('u', l.u)}${inp('p', l.p)}<small data-line></small></div>`; }).join('')}
+        </div></div>
+        <div class="f"><span>מוצרים נוספים</span><div class="card grid-lines grid-goods">
+          <div class="gl gl--h"><span></span><span>כמות</span><span>מחיר ליחידה</span></div>
+          ${[...new Set([...GOODS, ...(v.lines || []).map(l => l.x).filter(Boolean)])].map(x => { const l = (v.lines || []).find(a => a.x === x) || {}, inp = (k, val, t) => `<input data-k="${k}" type="text" inputmode="decimal" dir="ltr" value="${esc(val ?? '')}" aria-label="${esc(x)} ${t}">`;
+            return `<div class="gl" data-x="${esc(x)}"><b><span>${esc(x)}</span></b>${inp('u', l.u || '', 'כמות')}${inp('p', l.p, 'מחיר')}<small data-line></small></div>`; }).join('')}
         </div></div>
         <div class="card sum sum--live" data-total></div>
         ${h.fieldHtml(F('ship'), v.ship)}${h.fieldHtml(F('delivery'), v.delivery)}${h.fieldHtml(F('tracking'), v.tracking)}${h.fieldHtml(F('packNote'), v.packNote)}${h.fieldHtml(F('notes'), v.notes)}
@@ -183,8 +192,9 @@
     const old = form.dataset.order ? byId('orders', form.dataset.order) : null;
     const customer = form.querySelector('[name=customer]').value;
     const currency = old && old.customer === customer ? old.currency : byId('customers', customer)?.currency || 'שקל';
-    const lines = [...form.querySelectorAll('.gl[data-g]')].map(el => {
-      const get = k => el.querySelector(`[data-k=${k}]`).value.trim();
+    const lines = [...form.querySelectorAll('.gl[data-g], .gl[data-x]')].map(el => {
+      const x = el.dataset.x, get = k => el.querySelector(`[data-k=${k}]`).value.trim();
+      if (x) { const l = { g: '', x, c: 0, u: Math.round(num(get('u'))), p: get('p') === '' ? '' : num(get('p')) }, was = (old?.lines || []).find(a => a.x === x); if (was?.d && was.u === l.u) l.d = true; return { el, l }; }
       const was = (old?.lines || []).find(l => l.g === el.dataset.g);
       const l = { g: el.dataset.g, c: Math.round(num(get('c'))), u: Math.round(num(get('u'))), k: +el.dataset.pack || '', p: get('p') === '' ? '' : num(get('p')) };
       if (was?.d && was.c === l.c && was.u === l.u) l.d = true;
@@ -195,15 +205,17 @@
   function live(form, customerChanged) {
     const { old, customer, currency, lines } = readForm(form), have = !old || RANK.includes(old.status) ? availFor(old?.id) : null;
     const hint = form.querySelector('[data-past]'); if (hint) hint.innerHTML = App.pastHint?.(customer) || '';
-    let total = 0, units = 0;
+    let total = 0, units = 0, goods = 0;
     for (const { el, l } of lines) {
       const p = el.querySelector('[data-k=p]');
-      if (customerChanged && customer && !p.dataset.touched) { p.value = lastPrice(customer, l.g, currency); l.p = p.value === '' ? '' : num(p.value); }
+      if (customerChanged && customer && !p.dataset.touched) { p.value = lastPrice(customer, l.g, currency, l.x); l.p = p.value === '' ? '' : num(p.value); }
       const n = unitsOf(l), used = l.c || l.u;
-      units += n; total += n * num(l.p);
+      total += n * num(l.p);
+      if (l.x) { goods += n; el.querySelector('[data-line]').innerHTML = !used ? '' : `<span class="ltr">${l.p === '' ? 'בלי מחיר' : esc(money(n * num(l.p), currency))}</span>`; continue; }
+      units += n;
       el.querySelector('[data-line]').innerHTML = !used ? '' : l.c && !packOf(l) ? 'חסר כמה לולבים יש בקרטון. אפשר לשמור, ולהשלים במסך "רמות ומלאי".' : `${fmt(n)} לולבים · <span class="ltr">${l.p === '' ? 'בלי מחיר' : esc(money(n * num(l.p), currency))}</span>${have && n > (have[l.g] || 0) ? ` · <span class="miss">חסר ${fmt(n - (have[l.g] || 0))}, אפשר להזמין</span>` : ''}`;
     }
-    form.querySelector('[data-total]').innerHTML = `<div><span>${fmt(units)} לולבים</span></div><div class="due"><span>סה״כ</span><b class="ltr">${esc(money(round(total), currency))}</b></div>`;
+    form.querySelector('[data-total]').innerHTML = `<div><span>${fmt(units)} לולבים${goods ? ` + ${fmt(goods)} מוצרים` : ''}</span></div><div class="due"><span>סה״כ</span><b class="ltr">${esc(money(round(total), currency))}</b></div>`;
   }
   root.addEventListener('input', e => { const f = e.target.closest('[data-order]'); if (!f) return; if (e.target.dataset.k === 'p') e.target.dataset.touched = '1'; if (e.target.dataset.k) live(f); });
   root.addEventListener('change', e => { const f = e.target.closest('[data-order]'); if (f && e.target.name === 'customer') live(f, true); });
@@ -219,7 +231,7 @@
     const val = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
     const ship = val('ship');
     if (!customer) return h.toast('צריך לבחור לקוח');
-    if (!used.length) return h.toast('צריך למלא כמות לפחות ברמה אחת');
+    if (!used.length) return h.toast('צריך למלא כמות לפחות בשורה אחת');
     if (isShabbat(ship)) return h.toast('התאריך יוצא בשבת. בחר יום אחר');
     const row = { ...(old || { number: nextNumber(), status: 'חדשה' }), customer, currency, lines: used, ship, delivery: form.querySelector('[name=delivery]:checked')?.value || '', tracking: val('tracking'), packNote: val('packNote'), notes: val('notes') };
     delete row._sample;
@@ -288,7 +300,7 @@
   // לעובד אריזה בענן השרת שולח את הרשימה כשהיא כבר בלי מחירים. אצל הבעלים היא נבנית כאן
   const packList = () => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders').filter(o => OPEN.includes(o.status)).map(o => {
     const c = byId('customers', o.customer) || {};
-    return { id: o.id, number: o.number, status: o.status, ship: o.ship, delivery: o.delivery, tracking: o.tracking, note: o.packNote, name: c.name, city: c.city, address: c.address, lines: (o.lines || []).map(l => ({ name: gradeName(l.g), c: num(l.c), u: num(l.u), n: unitsOf(l), d: !!l.d })) };
+    return { id: o.id, number: o.number, status: o.status, ship: o.ship, delivery: o.delivery, tracking: o.tracking, note: o.packNote, name: c.name, city: c.city, address: c.address, lines: (o.lines || []).map(l => ({ name: lineName(l), c: num(l.c), u: num(l.u), n: unitsOf(l), d: !!l.d })) };
   })).slice().sort((a, b) => (a.ship || '9999').localeCompare(b.ship || '9999'));
   App.view('pack', () => {
     const list = packList();
@@ -326,7 +338,7 @@
       <section class="slip"><header><div><b>לולבי קובין</b><small>Kobin Lulavim</small></div><h2>${esc(o.number)}</h2></header>
         <p><b>${esc(c.name || '')}</b><br>${esc([c.address, c.city].filter(Boolean).join(', '))}<br><span class="ltr">${esc(c.phone || '')}</span></p>
         <p>תאריך יציאה / Ship date: <b>${o.ship ? new Date(o.ship + 'T12:00').toLocaleDateString('he-IL') : '________'}</b><br>${esc(o.delivery || '')}${o.delivery ? ` / ${esc(en(o.delivery))}` : ''}</p>
-        <table><thead><tr><th>רמה / Grade</th><th>קרטונים / Cartons</th><th>יחידות / Units</th><th>סה״כ / Total</th><th>✓</th></tr></thead><tbody>${(o.lines || []).map(l => { const n = gradeName(l.g); return `<tr><td class="no-en"><b>${gradeNo(l.g) ? gradeNo(l.g) + ' · ' : ''}${esc(n)}</b>${EN[n] ? ' / ' + esc(EN[n]) : ''}</td><td>${fmt(num(l.c))}</td><td>${fmt(num(l.u))}</td><td>${fmt(unitsOf(l))}</td><td></td></tr>`; }).join('')}</tbody></table>
+        <table><thead><tr><th>רמה / Grade</th><th>קרטונים / Cartons</th><th>יחידות / Units</th><th>סה״כ / Total</th><th>✓</th></tr></thead><tbody>${(o.lines || []).map(l => { const n = lineName(l); return `<tr><td class="no-en"><b>${gradeNo(l.g) ? gradeNo(l.g) + ' · ' : ''}${esc(n)}</b>${EN[n] ? ' / ' + esc(EN[n]) : ''}</td><td>${fmt(num(l.c))}</td><td>${fmt(num(l.u))}</td><td>${fmt(unitsOf(l))}</td><td></td></tr>`; }).join('')}</tbody></table>
         ${o.packNote ? `<p><b>${esc(o.packNote)}</b></p>` : ''}<p>ארז / Packed by: ____________________</p></section>
       <div class="btn-row no-print"><button class="btn btn--primary" data-act="print">${icon('file')}<span>הדפסה</span></button></div>`;
   });
@@ -347,6 +359,8 @@
   const newToken = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
   const linkOf = t => `${location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '')}order.html${t ? '?t=' + t : ''}`;
   const local = !h.live;
+  const LOCAL = 'לקוחות מהארץ', ABROAD = 'לקוחות מחו״ל';
+  App.groups = { customers: { names: [LOCAL, ABROAD], of: c => c.kind === 'חו״ל' || (!c.kind && c.currency && c.currency !== 'שקל') ? ABROAD : LOCAL } };
   App.over['customers/extra'] = c => {
     const b = balances(c.id);
     return `<section class="card set"><h3>נשאר לתשלום</h3><p class="bal">${b.length ? b.map(([k, v]) => `<span class="ltr">${esc(money(Math.abs(v), k))}</span>${v < 0 ? ' זכות' : ''}`).join(' · ') : 'אין יתרה'}</p></section>

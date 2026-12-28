@@ -132,13 +132,17 @@
   // מוצרי לולב: כתיבה חופשית, עם הצעות מהסוגים ומכל מה שכבר נרשם במשאיות
   const prodOf = i => i.prod || (i.g && kit.gradeName(i.g)) || '';
   const prods = () => [...new Set(['אמבטיות', ...rows('grades').map(g => g.name), ...rows('loads').flatMap(l => (l.items || []).map(i => i.prod))].filter(Boolean))];
+  // כל הספקים ככפתורים, מי שמביא הכי הרבה ראשון. לחיצה ממלאת את השדה, והקלדה מסמנת את הכפתור המתאים
+  const supList = () => { const n = {}; rows('loads').forEach(x => { n[x.supplier] = (n[x.supplier] || 0) + 1; }); return [...rows('suppliers')].sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || a.name.localeCompare(b.name, 'he')).map(s => s.name); };
+  document.addEventListener('change', e => { if (e.target.name === 'suppick') e.target.closest('form').querySelector('[name=sup]').value = e.target.value; });
+  document.addEventListener('input', e => { if (e.target.name === 'sup') e.target.closest('form').querySelectorAll('[name=suppick]').forEach(r => { r.checked = r.value === e.target.value.trim(); }); });
   const itemRow = (i = {}, price = '', id = i.id || uuid().slice(0, 8)) => `<div class="card row" data-item="${esc(id)}">${inp('prod', 'מוצרי לולב', prodOf(i), `maxlength="100" autocomplete="off" placeholder="לדוגמה: אמבטיות" list="pr-${esc(id)}"`)}<div class="r2">${inp('plot', 'מגדל וחלקה', i.plot, 'maxlength="100"')}${sel('len', 'אורך', LEN, i.len || 'רגיל')}</div>${itemMarks(i, id)}
     <div class="r2">${inp('qty', 'כמות', i.qty)}${owner() ? inp('price', 'מחיר לפני מע״מ', price, 'inputmode="decimal" dir="ltr"') : ''}</div>
     <div class="r2">${inp('cut', 'תאריך קטיף', i.cut, 'type="date"')}<button type="button" class="btn btn--ghost btn--sm" data-row="del">${icon('trash')}<span>הסרה</span></button></div><datalist id="pr-${esc(id)}">${prods().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>`;
   App.over['loads/form'] = l => {
     const v = l || {}, back = l ? `#/t/loads/${esc(l.id)}` : '#/t/loads', items = v.items?.length ? v.items : [{}];
     return `${h.top(l ? 'עריכת משאית' : 'משאית הגיעה', '', back)}<form class="form" data-load="${esc(v.id || uuid())}" data-old="${l ? 1 : ''}" novalidate>
-      <div class="f"><label for="sup">ספק <i>*</i></label><input id="sup" name="sup" list="sups" maxlength="100" autocomplete="off" value="${esc(l ? supplier(l) : '')}"><datalist id="sups">${rows('suppliers').map(s => `<option value="${esc(s.name)}">`).join('')}</datalist></div>
+      <div class="f"><label for="sup">ספק <i>*</i></label><div class="pills sups">${supList().map(n => `<label><input type="radio" name="suppick" value="${esc(n)}" ${l && supplier(l) === n ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div><input placeholder="ספק אחר? כותבים כאן" id="sup" name="sup" list="sups" maxlength="100" autocomplete="off" value="${esc(l ? supplier(l) : '')}"><datalist id="sups">${rows('suppliers').map(s => `<option value="${esc(s.name)}">`).join('')}</datalist></div>
       <div class="f"><label for="driver">מי הנהג</label><input id="driver" name="driver" list="drivers" maxlength="60" autocomplete="off" value="${esc(v.driver || '')}"><datalist id="drivers">${[...new Set(rows('loads').map(x => x.driver).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
       ${l ? '' : `<div class="f"><span>צילום תעודת משלוח או קבלה</span>${photos('doc', [])}</div>`}
       <div class="f"><span>איפה ממיינים</span>${pills('place', v.place && !PLACES.includes(v.place) ? [...PLACES, v.place] : PLACES, v.place)}</div>

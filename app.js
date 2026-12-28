@@ -296,7 +296,7 @@
     return `<a class="item" href="#/t/${t.id}/${esc(r.id)}">
       ${compact ? '' : `<span class="item__av">${av}</span>`}
       <span class="item__main"><b>${esc(titleOf(t, r))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${App.itemNote && App.itemNote(t.id, r) ? `<small class="at">${esc(App.itemNote(t.id, r))}</small>` : ''}${compact && when ? `<small>${esc(when)}</small>` : ''}</span>
-      <span class="item__end">${!compact && sf ? statusChip(sf, r[sf.id]) : ''}${mf && r[mf.id] ? `<span class="money ltr">${esc(money(r[mf.id], r.currency))}</span>` : ''}${!compact && when && !(App.itemNote && ['loads', 'pallets', 'payments', 'intake'].includes(t.id)) ? `<small style="${late ? 'color:var(--c-red)' : ''}">${esc(when)}</small>` : ''}</span>
+      <span class="item__end">${!compact && sf && !App.groups?.[t.id] ? statusChip(sf, r[sf.id]) : ''}${mf && r[mf.id] ? `<span class="money ltr">${esc(money(r[mf.id], r.currency))}</span>` : ''}${!compact && when && !(App.itemNote && ['loads', 'pallets', 'payments', 'intake'].includes(t.id)) ? `<small style="${late ? 'color:var(--c-red)' : ''}">${esc(when)}</small>` : ''}</span>
     </a>`;
   }
 
@@ -379,14 +379,17 @@
     let rows = all;
     if (q) rows = rows.filter(r => t.fields.some(f => String(display(t, f, r[f.id], r) || '').includes(q)));
     const counts = sf ? Object.fromEntries(optList(sf).map(o => [o.v, rows.filter(r => r[sf.id] === o.v).length])) : {};
-    const listRows = fv ? rows.filter(r => r[sf.id] === fv) : rows;
-    const sorted = sortRows(t, listRows);
+    const gr = App.groups?.[t.id]; // קבוצות ברשימה, למשל לקוחות מהארץ ומחו״ל, לפי האל״ף־בי״ת
+    const listRows = !fv ? rows : gr ? rows.filter(r => gr.of(r) === fv) : rows.filter(r => r[sf.id] === fv);
+    const sorted = gr ? [...listRows].sort((a, b) => titleOf(t, a).localeCompare(titleOf(t, b), 'he')) : sortRows(t, listRows);
     const body = mode === 'board' && sf
       ? `<div class="board">${optList(sf).map(o => { const col = sortRows(t, rows.filter(r => r[sf.id] === o.v)); return `<div class="col"><div class="col__head"><span class="dot" style="--c:var(--c-${o.color || 'gray'})"></span>${esc(o.v)}<em>${col.length}</em></div>${col.length ? col.map(r => itemHtml(t, r, true)).join('') : '<div class="empty">ריק</div>'}</div>`; }).join('')}</div>`
+      : gr && sorted.length ? gr.names.map(n => [n, sorted.filter(r => gr.of(r) === n)]).filter(([, a]) => a.length).map(([n, a]) => `<section class="section"><div class="section__head"><h2>${esc(n)}</h2><small>${a.length}</small></div><div class="list">${a.map(r => itemHtml(t, r)).join('')}</div></section>`).join('')
       : `<div class="list">${sorted.length ? sorted.map(r => itemHtml(t, r)).join('') : emptyHtml(t, all.length > 0)}</div>`;
     return `${topHtml(t.label, `${all.length} ${all.length === 1 ? t.item : t.many || t.label}`)}
       <div class="search">${icon('search')}<input type="search" data-search="${t.id}" value="${esc(q)}" placeholder="חיפוש ב${esc(t.label)}" aria-label="חיפוש"></div>
-      ${sf && mode !== 'board' ? `<div class="chips"><button class="chip-btn ${fv ? '' : 'on'}" data-filter="${t.id}" data-v="">הכל <em>${rows.length}</em></button>${optList(sf).map(o => `<button class="chip-btn ${fv === o.v ? 'on' : ''}" data-filter="${t.id}" data-v="${esc(o.v)}"><span class="dot" style="--c:var(--c-${o.color || 'gray'})"></span>${esc(o.v)} <em>${counts[o.v]}</em></button>`).join('')}</div>` : ''}
+      ${sf && !gr && mode !== 'board' ? `<div class="chips"><button class="chip-btn ${fv ? '' : 'on'}" data-filter="${t.id}" data-v="">הכל <em>${rows.length}</em></button>${optList(sf).map(o => `<button class="chip-btn ${fv === o.v ? 'on' : ''}" data-filter="${t.id}" data-v="${esc(o.v)}"><span class="dot" style="--c:var(--c-${o.color || 'gray'})"></span>${esc(o.v)} <em>${counts[o.v]}</em></button>`).join('')}</div>` : ''}
+      ${gr ? `<div class="chips">${['', ...gr.names].map(n => `<button class="chip-btn ${fv === n ? 'on' : ''}" aria-pressed="${fv === n}" data-filter="${t.id}" data-v="${esc(n)}"><span>${esc(n || 'הכל')}</span> <em>${n ? rows.filter(r => gr.of(r) === n).length : rows.length}</em></button>`).join('')}</div>` : ''}
       ${t.board && sf ? `<div class="toolbar"><small>${listRows.length} מוצגים</small><div class="seg-view"><button class="${mode === 'list' ? 'on' : ''}" data-mode="${t.id}" data-v="list">${icon('rows')}רשימה</button><button class="${mode === 'board' ? 'on' : ''}" data-mode="${t.id}" data-v="board">${icon('board')}לוח</button></div></div>` : ''}
       ${body}
       ${fabHtml(t)}`;
@@ -481,8 +484,8 @@
       case 'select': return wrap(`<div class="pills" role="radiogroup">${optList(f).map(o => `<label class="${f.type === 'status' ? 'st' : ''}" style="--c:var(--c-${o.color || 'gray'})"><input type="radio" name="${f.id}" value="${esc(o.v)}" ${val === o.v ? 'checked' : ''}>${esc(o.v)}</label>`).join('')}</div>`, false);
       case 'relation': {
         const rt = T(f.table);
-        const rows = [...(DB.rows[f.table] || [])].sort((a, b) => titleOf(rt, a).localeCompare(titleOf(rt, b), 'he'));
-        return wrap(`<select id="${id}" name="${f.id}"><option value="">בחירת ${esc(rt.item)}</option>${rows.map(x => `<option value="${esc(x.id)}" ${val === x.id ? 'selected' : ''}>${esc(titleOf(rt, x))}</option>`).join('')}</select>`);
+        const rows = [...(DB.rows[f.table] || [])].sort((a, b) => titleOf(rt, a).localeCompare(titleOf(rt, b), 'he')), opt = x => `<option value="${esc(x.id)}" ${val === x.id ? 'selected' : ''}>${esc(titleOf(rt, x))}</option>`, gr = App.groups?.[f.table];
+        return wrap(`<select id="${id}" name="${f.id}"><option value="">בחירת ${esc(rt.item)}</option>${gr ? gr.names.map(n => [n, rows.filter(x => gr.of(x) === n)]).filter(([, a]) => a.length).map(([n, a]) => `<optgroup label="${esc(n)}">${a.map(opt).join('')}</optgroup>`).join('') : rows.map(opt).join('')}</select>`);
       }
       case 'photo': return wrap(`<div class="photo-in">${val ? `<img src="${esc(val)}" alt="">` : ''}<label class="btn btn--ghost btn--sm">${icon('camera')}${val ? 'החלפה' : 'צילום או העלאה'}<input type="file" accept="image/*" capture="environment" data-photo="${f.id}" hidden></label><input type="hidden" name="${f.id}" value="${esc(val)}"></div>`, false);
       default: return wrap(`<input id="${id}" name="${f.id}" type="text" value="${esc(val)}">`);

@@ -360,7 +360,7 @@
   const linkOf = t => `${location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '')}order.html${t ? '?t=' + t : ''}`;
   const local = !h.live;
   const LOCAL = 'לקוחות מהארץ', ABROAD = 'לקוחות מחו״ל';
-  App.groups = { customers: { names: [LOCAL, ABROAD], of: c => c.kind === 'חו״ל' || (!c.kind && c.currency && c.currency !== 'שקל') ? ABROAD : LOCAL } };
+  App.groups = { customers: { names: [LOCAL, ABROAD], colors: { [LOCAL]: '#176634', [ABROAD]: '#1D4ED8' }, of: c => c.kind === 'חו״ל' || (!c.kind && c.currency && c.currency !== 'שקל') ? ABROAD : LOCAL } };
   App.over['customers/extra'] = c => {
     const b = balances(c.id);
     return `<section class="card set"><h3>נשאר לתשלום</h3><p class="bal">${b.length ? b.map(([k, v]) => `<span class="ltr">${esc(money(Math.abs(v), k))}</span>${v < 0 ? ' זכות' : ''}`).join(' · ') : 'אין יתרה'}</p></section>

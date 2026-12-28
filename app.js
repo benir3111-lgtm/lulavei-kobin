@@ -522,7 +522,7 @@
 
   views.more = () => {
     const row = n => `<a class="item" href="${n.href || '#/x/' + n.view}"><span class="item__av">${icon(n.icon || 'chart')}</span><span class="item__main"><b>${esc(n.label)}</b>${n.sub ? `<small>${esc(n.sub)}</small>` : ''}</span></a>`;
-    return `${topHtml('עוד')}<div class="list list--more">${moreViews().filter(n => n.href !== '#/settings').map(row).join('')}${BP.tables.filter(t => t.id !== 'orders' && !t.hidden).map(t => `<a class="item" href="#/t/${t.id}"><span class="item__av">${icon(t.icon || 'list')}</span><span class="item__main"><b>${esc(t.label)}</b><small>${(DB.rows[t.id] || []).length} ${esc(t.label)}</small></span></a>`).join('')}${moreViews().filter(n => n.href === '#/settings').map(row).join('')}</div>`; // ההגדרות תמיד אחרונות
+    return `${topHtml('עוד')}<div class="list list--more">${moreViews().filter(n => n.href !== '#/settings').map(row).join('')}${BP.tables.filter(t => !['orders', 'loads', 'pallets', 'intake', 'payments'].includes(t.id) && !t.hidden).map(t => `<a class="item" href="#/t/${t.id}"><span class="item__av">${icon(t.icon || 'list')}</span><span class="item__main"><b>${esc(t.label)}</b><small>${(DB.rows[t.id] || []).length} ${esc(t.label)}</small></span></a>`).join('')}${moreViews().filter(n => n.href === '#/settings').map(row).join('')}</div>`; // ההגדרות תמיד אחרונות
   };
 
   // ---------- הרחבות (custom.js) ----------

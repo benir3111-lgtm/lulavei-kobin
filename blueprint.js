@@ -55,6 +55,7 @@ window.BLUEPRINT = {
       title: 'name', subtitle: 'note',
       fields: [
         { id: 'name', label: 'שם הרמה', type: 'text', required: true },
+        { id: 'num', label: 'מספר להזמנה', type: 'number' },
         { id: 'pack', label: 'לולבים בקרטון', type: 'number' },
         { id: 'price', label: 'מחיר בסיס ללולב', type: 'money' },
         { id: 'low', label: 'להתריע כשנשארו פחות מ', type: 'number' },

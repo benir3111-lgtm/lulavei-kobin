@@ -27,6 +27,9 @@
   const noPack = o => (o.lines || []).filter(l => num(l.c) && !packOf(l));
   const noPrice = o => (o.lines || []).filter(l => l.p === '' || l.p == null);
   const gradeName = id => byId('grades', id)?.name || 'רמה שנמחקה';
+  // המספר שהלקוח מזמין לפיו: מה שנכתב ברמה, ואם לא נכתב, לפי הסדר הקבוע ב-words.js
+  const noOf = g => (g && (num(g.num) || (window.KOBIN_NO || {})[String(g.name || '').trim()])) || '';
+  const gradeNo = id => noOf(byId('grades', id)), noTag = n => n ? `<i class="gno">${esc(n)}</i>` : '';
   const orderCur = o => o.currency || byId('customers', o.customer)?.currency || 'שקל';
   App.derive = db => {
     if (db.grades) db.grades.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); // הסדר הקבוע של הרמות, גם בענן
@@ -63,7 +66,7 @@
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
   App.linesText = ls => (ls || []).map(l => `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
-  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, noPack, gradeName, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
+  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, noPack, gradeName, gradeNo, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------
@@ -95,7 +98,7 @@
       <div class="actions">${c.phone ? `<a class="action" href="tel:+${h.intl(c.phone)}">${icon('phone')}<span>חיוג</span></a><a class="action action--wa" href="${wa}" target="_blank" rel="noopener">${icon('chat')}<span>וואטסאפ</span></a>` : ''}
         <a class="action" href="#/t/orders/${esc(o.id)}/edit">${icon('edit')}<span>עריכה</span></a></div>
       <section class="card set"><h3>כמות מכל רמה</h3>
-        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g"><b>${esc(gradeName(l.g))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} לולבים${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small></span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
+        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g">${noTag(gradeNo(l.g))}<b>${esc(gradeName(l.g))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} לולבים${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small></span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
         <div class="sum"><div><span>סה״כ</span><b class="ltr">${esc(money(o.total, o.currency))}</b></div><div><span>שולם</span><b class="ltr">${esc(money(o.paid, o.currency))}</b></div><div class="due"><span>נשאר לתשלום</span><b class="ltr">${esc(money(o.balance, o.currency))}</b></div></div>
         <a class="btn btn--primary" href="#/t/payments/new?customer=${encodeURIComponent(o.customer)}&order=${encodeURIComponent(o.id)}&amount=${o.balance > 0 ? o.balance : ''}">${icon('plus')}<span>תשלום</span></a>
       </section>
@@ -111,7 +114,7 @@
   function message(kind, o, c) {
     const eng = c.lang === 'אנגלית', n = String(o.number).replace(/\D/g, ''), who = c.contact || c.name;
     const date = o.ship ? new Date(o.ship + 'T12:00').toLocaleDateString(eng ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'long' }) : '';
-    const ls = (o.lines || []).map(l => eng ? `- ${en(gradeName(l.g))}: ${fmt(unitsOf(l))} lulavim` : `- ${gradeName(l.g)}: ${fmt(unitsOf(l))} לולבים`).join('\n');
+    const ls = (o.lines || []).map(l => (n => eng ? `- ${n}${en(gradeName(l.g))}: ${fmt(unitsOf(l))} lulavim` : `- ${n}${gradeName(l.g)}: ${fmt(unitsOf(l))} לולבים`)(gradeNo(l.g) ? `${gradeNo(l.g)} · ` : '')).join('\n');
     const sign = eng ? 'Kobin Lulavim' : 'לולבי קובין\nהלולב שגדולי הדור מברכים עליו';
     const total = noPrice(o).length ? '' : (eng ? `Total: ${money(o.total, o.currency)}` : `סה״כ: ${money(o.total, o.currency)}`);
     const T = eng ? {
@@ -135,7 +138,7 @@
   App.over['orders/form'] = (o, params) => {
     const v = o || { customer: params.get('customer') || '', status: 'חדשה', lines: [] };
     const back = o ? `#/t/orders/${esc(o.id)}` : '#/t/orders';
-    const known = rows('grades').map(g => g.id);
+    const known = [...rows('grades')].sort((a, b) => (noOf(a) || 999) - (noOf(b) || 999)).map(g => g.id);
     const all = [...known, ...(v.lines || []).map(l => l.g).filter(g => !known.includes(g))];
     return `${h.top(o ? 'עריכת הזמנה' : 'הזמנה חדשה', '', back)}
       <form class="form" data-order="${o ? esc(o.id) : ''}" novalidate>
@@ -144,7 +147,7 @@
         <div class="f"><span>כמות מכל רמה</span><div class="card grid-lines">
           <div class="gl gl--h"><span></span><span>קרטונים</span><span>יחידות</span><span>מחיר ללולב</span></div>
           ${all.map(g => { const l = (v.lines || []).find(x => x.g === g) || {}; const inp = (k, val) => `<input data-k="${k}" type="text" inputmode="decimal" dir="ltr" value="${esc(val || (k === 'p' && val === 0 ? 0 : ''))}" aria-label="${esc(gradeName(g))} ${k === 'c' ? 'קרטונים' : k === 'u' ? 'יחידות' : 'מחיר'}">`;
-            return `<div class="gl" data-g="${esc(g)}" data-pack="${packOf({ g, k: l.k })}"><b><span>${esc(gradeName(g))}</span></b>${inp('c', l.c)}${inp('u', l.u)}${inp('p', l.p)}<small data-line></small></div>`; }).join('')}
+            return `<div class="gl" data-g="${esc(g)}" data-pack="${packOf({ g, k: l.k })}"><b>${noTag(gradeNo(g))}<span>${esc(gradeName(g))}</span></b>${inp('c', l.c)}${inp('u', l.u)}${inp('p', l.p)}<small data-line></small></div>`; }).join('')}
         </div></div>
         <div class="card sum sum--live" data-total></div>
         ${h.fieldHtml(F('ship'), v.ship)}${h.fieldHtml(F('delivery'), v.delivery)}${h.fieldHtml(F('tracking'), v.tracking)}${h.fieldHtml(F('packNote'), v.packNote)}${h.fieldHtml(F('notes'), v.notes)}
@@ -203,6 +206,11 @@
 
   // ---------- בדיקות לפני שמירה, שינוי שלב ומחיקה ----------
   App.check = (t, r) => {
+    if (t === 'grades') {
+      if (r.num !== '' && r.num != null && !(Number.isInteger(num(r.num)) && num(r.num) > 0 && num(r.num) < 1000)) return 'המספר להזמנה צריך להיות מספר שלם, מ־1 ומעלה';
+      const same = noOf(r) && rows('grades').find(g => g.id !== r.id && +noOf(g) === +noOf(r));
+      if (same) return `המספר ${noOf(r)} כבר שייך ל${same.name}`;
+    }
     if (t === 'payments') {
       const o = r.order && byId('orders', r.order);
       if (o) { if (o.customer !== r.customer) return 'ההזמנה הזו שייכת ללקוח אחר'; r.currency = o.currency; }
@@ -243,7 +251,7 @@
   document.addEventListener('scroll', e => { if (e.target.classList?.contains('stocks')) stockAt = e.target.scrollLeft; }, true);
   const afterText = App.after;
   App.after = el => { afterText(el); const s = document.querySelector('.stocks'); if (!s) stockAt = 0; else if (stockAt) s.scrollLeft = stockAt; };
-  const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${esc(s.g.name)}</h3><b class="ltr">${fmt(s.free)}</b></header><p>פנוי למכירה</p>
+  const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${noTag(noOf(s.g))}<span>${esc(s.g.name)}</span></h3><b class="ltr">${fmt(s.free)}</b></header><p>פנוי למכירה</p>
     <p class="muted">יש במחסן עכשיו: <b>${fmt(s.in - s.out)}</b>${s.long ? ` · מהמשטחים שנכנסו, ארוכים: <b>${fmt(s.long)}</b>` : ''}</p>
     <dl><div><dt>נכנס</dt><dd>${fmt(s.in)}</dd></div><div><dt>שמור להזמנות</dt><dd>${fmt(s.held)}</dd></div><div><dt>יצא</dt><dd>${fmt(s.out)}</dd></div><div><dt>בהזמנות חדשות</dt><dd>${fmt(s.asked)}</dd></div></dl>
     ${s.asked > Math.max(0, s.free) ? `<p class="alert">בהזמנות החדשות ביקשו ${fmt(s.asked - Math.max(0, s.free))} יותר ממה שפנוי</p>` : ''}
@@ -272,7 +280,7 @@
         const blocked = o.status === 'באריזה' && o.lines.some(l => !l.d);
         return `<article class="card pack"><header><div><h3>${esc(o.number)}</h3><p>${esc([o.name, o.city].filter(Boolean).join(' · '))}</p></div><div class="pack__when"><b class="${late ? 'late' : ''}">${o.ship ? esc(h.relDay(o.ship)) : 'בלי תאריך'}</b>${h.statusChip(h.statusField(h.table('orders')), o.status)}</div></header>
           ${o.delivery ? `<p class="muted"><span>${esc(o.delivery)}</span>${o.address ? ' · ' + esc(o.address) : ''}</p>` : ''}${o.note ? `<p class="demo-note">${esc(o.note)}</p>` : ''}
-          <div class="checks">${o.lines.map((l, i) => `<label><input type="checkbox" data-pack-line="${i}" data-id="${esc(o.id)}" ${l.d ? 'checked' : ''}><b><span>${esc(l.name)}</span></b><span>${esc(lineText(l))}</span><em class="ltr">${fmt(l.n)}</em></label>`).join('')}</div>
+          <div class="checks">${o.lines.map((l, i) => `<label><input type="checkbox" data-pack-line="${i}" data-id="${esc(o.id)}" ${l.d ? 'checked' : ''}><b>${noTag(noOf(rows('grades').find(g => g.name === l.name) || l))}<span>${esc(l.name)}</span></b><span>${esc(lineText(l))}</span><em class="ltr">${fmt(l.n)}</em></label>`).join('')}</div>
           ${o.status === 'מוכנה' ? `<a class="btn btn--primary" href="#/x/ship?o=${encodeURIComponent(o.id)}">${icon('truck')}<span>לתיעוד המשלוח</span></a>` : `<button class="btn btn--primary" data-act="next" data-id="${esc(o.id)}" data-v="${next[0]}" ${blocked ? 'disabled' : ''}><span>${next[1]}</span></button>`}</article>`;
       }).join('') || '<div class="empty"><b>אין מה לארוז</b>כאן יופיעו הזמנות אחרי שהן מאושרות.</div>'}</div>${h.role === 'packer' && h.live ? `<section class="card set">${pwCard}</section>` : ''}`;
   });
@@ -298,7 +306,7 @@
       <section class="slip"><header><div><b>לולבי קובין</b><small>Kobin Lulavim</small></div><h2>${esc(o.number)}</h2></header>
         <p><b>${esc(c.name || '')}</b><br>${esc([c.address, c.city].filter(Boolean).join(', '))}<br><span class="ltr">${esc(c.phone || '')}</span></p>
         <p>תאריך יציאה / Ship date: <b>${o.ship ? new Date(o.ship + 'T12:00').toLocaleDateString('he-IL') : '________'}</b><br>${esc(o.delivery || '')}${o.delivery ? ` / ${esc(en(o.delivery))}` : ''}</p>
-        <table><thead><tr><th>רמה / Grade</th><th>קרטונים / Cartons</th><th>יחידות / Units</th><th>סה״כ / Total</th><th>✓</th></tr></thead><tbody>${(o.lines || []).map(l => { const n = gradeName(l.g); return `<tr><td class="no-en"><b>${esc(n)}</b>${EN[n] ? ' / ' + esc(EN[n]) : ''}</td><td>${fmt(num(l.c))}</td><td>${fmt(num(l.u))}</td><td>${fmt(unitsOf(l))}</td><td></td></tr>`; }).join('')}</tbody></table>
+        <table><thead><tr><th>רמה / Grade</th><th>קרטונים / Cartons</th><th>יחידות / Units</th><th>סה״כ / Total</th><th>✓</th></tr></thead><tbody>${(o.lines || []).map(l => { const n = gradeName(l.g); return `<tr><td class="no-en"><b>${gradeNo(l.g) ? gradeNo(l.g) + ' · ' : ''}${esc(n)}</b>${EN[n] ? ' / ' + esc(EN[n]) : ''}</td><td>${fmt(num(l.c))}</td><td>${fmt(num(l.u))}</td><td>${fmt(unitsOf(l))}</td><td></td></tr>`; }).join('')}</tbody></table>
         ${o.packNote ? `<p><b>${esc(o.packNote)}</b></p>` : ''}<p>ארז / Packed by: ____________________</p></section>
       <div class="btn-row no-print"><button class="btn btn--primary" data-act="print">${icon('file')}<span>הדפסה</span></button></div>`;
   });

@@ -28,7 +28,8 @@
     .tabs button { min-height: 52px; border: 1.5px solid var(--line); border-radius: 26px; background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; } .tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; } .tabs .en { display: block; margin: 0; color: inherit; }
     .my { padding: 18px; margin-bottom: 12px; display: grid; gap: 8px; } .my header, .my li, .tot { display: flex; justify-content: space-between; gap: 12px; } .my header b { font-size: 19px; } .st { color: var(--accent); font-weight: 700; } .my ul { list-style: none; margin: 0; padding: 0; } .my li { padding: 7px 0; border-bottom: 1px solid var(--line); } .my .en { margin-inline-start: 6px; } .tot { font-size: 19px; font-weight: 700; }
     .gr { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); } .gr:last-child { border: 0; } .gr.on { background: #EAF4EE; }
-    .gr > b { font-size: 20px; } .gr > b .en { display: block; margin: 0; font-size: 14px; } .un { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--muted); } .un[hidden] { display: none; } .un .en { margin-inline-start: 6px; }
+    .gno { display: inline-grid; place-content: center; min-width: 28px; height: 28px; padding: 0 6px; margin-inline-end: 8px; border-radius: 9px; background: var(--accent, #1B6636); color: #fff; font-style: normal; font-weight: 800; font-size: 16px; } .gr .gno { min-width: 44px; height: 44px; margin-inline-end: 12px; border-radius: 13px; font-size: 24px; }
+    .gr > b { font-size: 20px; display: flex; align-items: center; } .gr > b .en { display: block; margin: 0; font-size: 14px; } .un { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--muted); } .un[hidden] { display: none; } .un .en { margin-inline-start: 6px; }
     .step { display: inline-grid; grid-template-columns: 52px 66px 52px; direction: ltr; align-items: center; } .step button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font: 700 28px/1 inherit; font-size: 28px; cursor: pointer; touch-action: manipulation; } .step button[data-d="-1"] { background: #E3E7E5; color: #111827; }
     .step input { width: 100%; height: 52px; border: 0; background: none; text-align: center; font: inherit; font-size: 24px; font-weight: 800; padding: 0; } .un .step button { transform: scale(.85); }
     .more { justify-self: start; min-height: 44px; background: none; border: 0; padding: 0 4px; font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; text-decoration: underline; } .more .en, .again .en, .opt .en { margin-inline-start: 6px; color: inherit; }
@@ -62,6 +63,9 @@
     const fmt = n => Number(n).toLocaleString('en-US');
     const f = (id, he, en, attrs) => `<div class="f"><label for="${id}">${bi(he, en)}</label><input id="${id}" name="${id}" ${attrs}></div>`;
     let info;
+    // כל סוג לולב והמספר שלו. הלקוח מזמין לפי המספר
+    const noOf = g => (g && (+g.num || (window.KOBIN_NO || {})[String(g.name || '').trim()])) || '', tag = n => n ? `<i class="gno">${esc(n)}</i>` : '';
+    const byNo = () => [...info.grades].sort((a, b) => (noOf(a) || 999) - (noOf(b) || 999)), noName = n => noOf(info.grades.find(g => g.name === n) || { name: n });
     async function rpc(name, body) {
       const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_mail: store('email'), p_phone: store('phone'), ...body }) });
       const j = await r.json().catch(() => null);
@@ -142,7 +146,7 @@
       const list = info.orders || [];
       m.innerHTML = `${info.customer ? `<h2 class="hi">${esc(info.customer)}</h2><div class="tabs">${[['new', 'הזמנה חדשה', 'New order'], ['mine', 'ההזמנות שלי', 'My orders']].map(([k, he, en]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${bi(he, en)}</button>`).join('')}</div>` : ''}<div id="b"></div>${foot()}`;
       if (tab === 'mine') m.querySelector('#b').innerHTML = `${list.length ? `<p class="fresh"><span>${bi('עודכן', 'Updated')} ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span><button type="button" data-fresh>${bi('רענון', 'Refresh')}</button></p>` : ''}` + (list.map(o => `<article class="card my"><header><b>${esc(o.number)}</b><span class="st">${bi(name(o.status))}</span></header>${path(o)}
-        <ul>${(o.lines || []).map(l => `<li><span>${bi(l.name)}</span><span>${l.nopack ? `${fmt(l.c)} קרטונים${l.u ? ` + ${fmt(l.u)}` : ''}` : `${fmt(l.n)} לולבים`}</span></li>`).join('')}</ul>
+        <ul>${(o.lines || []).map(l => `<li><span>${tag(noName(l.name))}${bi(l.name)}</span><span>${l.nopack ? `${fmt(l.c)} קרטונים${l.u ? ` + ${fmt(l.u)}` : ''}` : `${fmt(l.n)} לולבים`}</span></li>`).join('')}</ul>
         ${o.ship ? `<p>${bi('תאריך יציאה')}: <b>${new Date(o.ship + 'T12:00').toLocaleDateString('he-IL')}</b></p>` : ''}${o.delivery ? `<p>${bi(o.delivery)}</p>` : ''}${o.status === 'נשלחה' ? `<p><b>${bi('ההזמנה הגיעה?', 'Has it arrived?')}</b></p><button class="btn btn--primary" type="button" data-got="${esc(o.id)}"><span>${bi('קיבלתי את ההזמנה')}</span></button><label class="btn btn--ghost"><span>${bi('אישור עם צילום', 'Confirm with a photo')}</span><input type="file" accept="image/*" capture="environment" data-snap="${esc(o.id)}" hidden></label>` : ''}
 </article>`).join('') || `<div class="empty"><b>${bi('עוד אין הזמנות', 'No orders yet')}</b></div>`);
       else orderForm(m.querySelector('#b'));
@@ -150,11 +154,11 @@
     function orderForm(box) {
       if (!info.grades.length) { box.innerHTML = `<div class="empty"><b>${bi('ההזמנות ייפתחו בקרוב', 'Orders open soon')}</b></div>`; return; }
       const last = (info.orders || []).find(o => o.status !== 'בוטלה' && o.lines?.length);
-      const step = (k, g) => `<span class="step"><button type="button" data-d="-1" aria-label="${esc(g.name)}: פחות / less">−</button><input data-k="${k}" inputmode="numeric" dir="ltr" maxlength="5" placeholder="0" aria-label="${esc(g.name)} ${k === 'c' ? 'קרטונים / cartons' : 'יחידות / units'}"><button type="button" data-d="1" aria-label="${esc(g.name)}: עוד / more">+</button></span>`;
+      const step = (k, g) => `<span class="step"><button type="button" data-d="-1" aria-label="${esc(noOf(g))} ${esc(g.name)}: פחות / less">−</button><input data-k="${k}" inputmode="numeric" dir="ltr" maxlength="5" placeholder="0" aria-label="${esc(noOf(g))} ${esc(g.name)} ${k === 'c' ? 'קרטונים / cartons' : 'יחידות / units'}"><button type="button" data-d="1" aria-label="${esc(noOf(g))} ${esc(g.name)}: עוד / more">+</button></span>`;
       box.innerHTML = `<form class="form" novalidate>
-        <h2>${bi('כמה קרטונים להכין לך?', 'How many cartons?')}</h2>
+        <h2>${bi('כמה קרטונים להכין לך?', 'How many cartons?')}</h2><p class="muted">${bi('בוחרים מספר וכמות')}</p>
         ${last ? `<button class="btn btn--ghost again" type="button" data-again><span>${bi('להזמין שוב כמו בפעם הקודמת', 'Same as last order')}</span></button>` : ''}
-        <div class="card">${info.grades.map(g => `<div class="gr" data-g="${esc(g.id)}"><b>${bi(g.name)}</b>${step('c', g)}<div class="un" hidden><span>${bi('יחידות בודדות', 'Single units')}</span>${step('u', g)}</div></div>`).join('')}</div>
+        <div class="card">${byNo().map(g => `<div class="gr" data-g="${esc(g.id)}"><b>${tag(noOf(g))}<span>${bi(g.name)}</span></b>${step('c', g)}<div class="un" hidden><span>${bi('יחידות בודדות', 'Single units')}</span>${step('u', g)}</div></div>`).join('')}</div>
         <button class="more" type="button" data-units>${bi('להוסיף גם יחידות בודדות', 'Add single units')}</button>
         ${info.customer ? '' : f('name', 'שם או שם העסק', 'Name or business', 'maxlength="100" autocomplete="organization"')}
         <details class="card opt"><summary>${bi('תאריך, משלוח והערה (לא חובה)', 'Date, delivery, note (optional)')}</summary><div class="form">
@@ -192,7 +196,7 @@
         const v = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
         const lines = read();
         const fail = (he, en) => { err.innerHTML = two(he, en); };
-        if (!lines.length) return fail('לוחצים על + ליד הרמה שרוצים.', 'Tap + next to the grade you want.');
+        if (!lines.length) return fail('לוחצים על + ליד המספר שרוצים.', 'Tap + next to the number you want.');
         if (!info.customer && !v('name')) { form.querySelector('[name=name]').focus(); return fail('נשאר רק למלא שם.', 'Please fill in your name.'); }
         if (v('ship') && new Date(v('ship') + 'T12:00').getDay() === 6) return fail('התאריך יוצא בשבת.', 'The date falls on Shabbat.');
         btn.disabled = true;

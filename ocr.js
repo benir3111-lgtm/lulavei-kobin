@@ -103,5 +103,19 @@
     const abc = live.filter(c => /[A-Za-z]{2}/.test(c.t)).length; if (abc > live.filter(c => heb.test(c.t)).length) lines.forEach(l => l.reverse()); // מסמך באנגלית נקרא משמאל לימין
     return lines.sort((p, q) => p[0].y0 - q[0].y0).map(l => l.map(c => ({ t: c.t, s: Math.round(c.s), x: Math.round((c.x0 + c.x1) / 2), y: Math.round((c.y0 + c.y1) / 2), h: c.H })));
   }
-  window.OCR = { scan };
+  // משטח: פעמיים בגודל קטן בשביל הדף הגדול, ואחר כך חלק אחרי חלק בהגדלה בשביל המדבקות
+  async function pallet(src, tell = () => {}) {
+    const { heb: A, dig: D } = await engine(), W = src.width, H = src.height;
+    const cut = (y, h, k, f) => { const c = canvas(W * k, h * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = f; x.drawImage(src, 0, y, W, h, 0, 0, c.width, c.height); return c; };
+    const run = async (w, c, y, k) => { const { data } = await w.recognize(c, {}, { blocks: true }); return (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines)).map(l => ({ t: tidy(l.text), y: y + (l.bbox.y0 + l.bbox.y1) / 2 / k })); };
+    const big = [], small = [];
+    try {
+      await Promise.all([A.setParameters({ tessedit_pageseg_mode: '11' }), D.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' })]);
+      for (const px of [500, 800]) big.push(...await run(D, cut(0, H, px / W, 'grayscale(1)'), 0, px / W));
+      const z = Math.max(1, Math.min(4, 2400 / W)), n = Math.ceil(H * z / 1300);
+      for (let i = 0; i < n; i++) { tell((i + 1) / (n + 1)); const y = Math.max(0, i * H / n - 40 / z), h = Math.min(H - y, H / n + 80 / z), c = cut(y, h, z, 'grayscale(1) contrast(1.3)'); small.push(...await run(A, c, y, z)); }
+    } finally { await Promise.all([A.setParameters({ tessedit_pageseg_mode: '7' }), D.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,/-:' })]); }
+    return { big, small };
+  }
+  window.OCR = { scan, pallet };
 })();

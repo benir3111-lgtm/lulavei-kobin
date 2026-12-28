@@ -45,19 +45,28 @@
   const HEAD = { qty: /^(סהכ )?(כמות|כמ|יחידות|יח|לולבימ|qty|quantity|units|סהכ לולבימ|סהכ יחידות)$/, price: /מחיר|price/, sum: /^(סהכ|סכומ|total|amount)( |$)/, plot: /חלקה|מגדל|plot/, what: /פריט|תיאור|סוג|מוצר|רמה|item|description|type/, box: /קרטונ|ארגז|אריזות|cartons|boxes/, each: /בכל|בקרטונ|באריזה|per/, who: /לקוח|עבור|customer/ };
   const headOf = s => { const n = norm(s); return n.length > 26 || /\d/.test(n) ? '' : HEAD.each.test(n) ? 'each' : Object.keys(HEAD).find(k => HEAD[k].test(n)) || ''; };
 
+  // מספר עוסק וטלפון שמודפסים על התעודה מזהים את הספק גם כשהשם שלו לא נקרא. המערכת לומדת אותם בשמירה הראשונה
+  const idsIn = s => [...new Set((s.match(/(?<!\d)(?:0\d-?\d{7}|\d{9})(?!\d)/g) || []).map(x => x.replace(/\D/g, '')))];
+  const byIds = ids => { const m = rows('suppliers').filter(r => (r.ids || []).some(i => ids.includes(i))); return m.length === 1 ? m[0] : null; };
+  let seen = null; // [הטופס, המספרים] של התעודה האחרונה
+  root.addEventListener('submit', e => {
+    const f = e.target; if (!f.dataset.load || seen?.[0] !== f || !seen[1].length) return; const ids = seen[1], name = F(f, 'sup')?.value.trim(), id = f.dataset.load; if (!name) return;
+    setTimeout(async () => { const l = rows('loads').find(x => x.id === id), r = l && rows('suppliers').find(x => x.id === l.supplier && x.name.trim() === name); if (!r || r.ids?.length || rows('suppliers').some(x => (x.ids || []).some(i => ids.includes(i)))) return; try { await h.save('suppliers', { ...r, ids }); } catch { /* בלי הרשאה: לא לומדים */ } }, 4000);
+  }, true);
+
   function understand(lines) {
     const text = lines.map(l => l.map(c => c.t).join('  ')), all = text.join('\n'), out = { text, items: [], skip: 0, date: '', docNo: '', driver: '', total: 0, count: 0 };
     out.date = isoOf(text.find(t => /תאריך|date/i.test(t) && isoOf(t)) || '') || isoOf(all);
     const label = (re, s) => { for (const t of text) { const m = t.match(re); if (m) return m[1].trim(); } return s || ''; };
     out.docNo = label(/(?:תעוד[הת]|חשבונית|קבלה|הזמנה|אסמכתא|invoice|note|order)[^\d]{0,30}?(\d{3,12})(?![\d/.])/i);
     out.driver = label(/(?:שם ה)?נהג[ :.\-]+([\u05d0-\u05ea][\u05d0-\u05ea'"׳״ ]{1,30})/).split(/\s{2,}/)[0];
-    if (/^(רכב|טלפון|חתימה)/.test(out.driver)) out.driver = '';
+    if (/^(רכב|טלפון|חתימה)/.test(out.driver) || !/[\u05d0-\u05ea]{2}/.test(out.driver)) out.driver = '';
     out.track = (all.match(/\b([A-Z]{4}\s?\d{6,7})\b/) || [])[1]?.replace(/\s/g, '') || label(/(?:מעקב|שטר(?: מטען)?|מכולה|tracking|awb|container)[^\dA-Z]{0,16}([A-Z0-9][A-Z0-9-]{5,24})/i);
     out.code = (all.match(/(?:^|\s)([A-Z]{1,2}-?\d{1,4})(?=\s|$)/m) || [])[1] || '';
     out.method = (/bit\b|ביט/i.test(all) && 'ביט') || (/העברה|transfer|wire/i.test(all) && 'העברה') || (/צ['׳]?ק|שיק|המחאה|cheque|check no/i.test(all) && 'צ׳ק') || (/אשראי|ויזה|visa|mastercard/i.test(all) && 'אשראי') || (/מזומן|cash/i.test(all) && 'מזומן') || '';
     out.by = (/מטוס|טיסה|awb|air ?freight/i.test(all) && 'מטוס') || (/אונייה|אוניה|מכולה|container|vessel|b\/l/i.test(all) && 'אונייה') || (/איסוף עצמי/.test(all) && 'איסוף עצמי') || '';
     out.reason = [...new Set((norm(all).match(/(?:^| )(יבש(?:ימ|ות)?|יבשימ|שבור(?:ימ)?|פתוח(?:ימ)?|רקוב(?:ימ)?|פגומ(?:ימ)?|נקטמ(?:ו)?)(?= |$)/g) || []).map(s => s.trim().replace(/מ$/, 'ם')))].join(', ');
-    out.supplier = nameIn(all, rows('suppliers')); out.customer = nameIn(all, rows('customers')); out.year = (all.match(/(?:שנ[הת]|עונ[הת])\D{0,6}(20\d\d)/) || [])[1] || ''; out.rounds = {};
+    out.ids = idsIn(all); out.supplier = nameIn(all, rows('suppliers')) || byIds(out.ids); out.customer = nameIn(all, rows('customers')); out.year = (all.match(/(?:שנ[הת]|עונ[הת])\D{0,6}(20\d\d)/) || [])[1] || ''; out.rounds = {};
     let cols = null; const cents = /\d[.]\d\d(?!\d)/.test(all);
     lines.forEach((l, li) => {
       const s = text[li], n = norm(s), heads = l.map(c => ({ k: headOf(c.t), x: c.x })).filter(c => c.k), sum = /^(סהכ|סכ|total|sum|מעמ|לתשלומ|לפני מעמ)/.test(n) || /לתשלומ/.test(n);
@@ -94,7 +103,8 @@
     let got = out.items.reduce((a, i) => a + i.qty, 0); const weak = out.items.filter(i => !i.sure);
     const cut = out.items.some(i => /\d[.,\s]+0{1,2}$/.test(i.raw)); // שאר הכמויות נכתבו עם .00, אז 7500 יכול להיות 75.00
     for (const i of out.items) { if (cut && /^\d+00$/.test(i.raw)) i.doubt = true; if (i.g && !i.plot && out.items.some(o => o !== i && o.g === i.g && o.len === i.len && !o.plot)) i.guess = true; }
-    if (out.count && got !== out.count && weak.length === 1 && out.count - (got - weak[0].qty) > 0) { const i = weak[0], q = out.count - (got - i.qty); if (!i.box) { i.qty = q; i.fixed = true; if (i.price) i.doubt = false; got = out.count; } } // שורה אחת לא ברורה: מה שחסר עד לסה״כ שבמסמך out.off = out.count && got && out.count !== got ? [got, out.count] : null;
+    if (out.count && got !== out.count && weak.length === 1 && out.count - (got - weak[0].qty) > 0) { const i = weak[0], q = out.count - (got - i.qty); if (!i.box) { i.qty = q; i.fixed = true; if (i.price) i.doubt = false; got = out.count; } } // שורה אחת לא ברורה: מה שחסר עד לסה״כ שבמסמך
+    out.off = out.count && got && out.count !== got ? [got, out.count] : null;
     out.any = out.items.length || out.date || out.docNo || out.total || out.supplier || out.customer || out.track || Object.keys(out.rounds).length;
     return out;
   }
@@ -114,6 +124,18 @@
     return Object.values(by);
   }
 
+  // משטח שלם: דף עם מספר המשטח, ומתחתיו הרבה מדבקות קטנות. קוראים הכל, ומה שחוזר על עצמו קובע
+  async function pallets(pic, tell) {
+    const { big, small } = await window.OCR.pallet(pic, tell), codes = [];
+    for (const l of big) { const m = l.t.match(/(?:^|[^A-Za-z0-9])K\s?(\d{1,3})(?!\d)/); if (m && !codes.some(c => c.code === 'K' + +m[1])) codes.push({ code: 'K' + +m[1], y: l.y }); }
+    codes.sort((a, b) => a.y - b.y); if (!codes.length) return [];
+    const cust = rows('customers').map(r => ({ r, n: norm(r.name) })).filter(x => x.n.length > 3 && !OWN.test(x.n)), top = m => Object.entries(m).sort((a, b) => b[1] - a[1]), at = y => codes.reduce((a, c) => Math.abs(c.y - y) < Math.abs(a.y - y) ? c : a);
+    for (const c of codes) c.w = {};
+    for (const l of small) { const t = norm(l.t), c = at(l.y); for (const x of cust) if (` ${t} `.includes(` ${x.n} `) || t.split(' ').some(w => near(w, x.n, 6))) c.w[x.r.name] = (c.w[x.r.name] || 0) + 1; }
+    const sure = m => { const [a, b] = top(m); return a && a[1] >= 3 && a[1] >= 3 * (b?.[1] || 0) ? a[0] : ''; }; // שם אחד שחוזר, אחרת לא ממלאים
+    return codes.map(c => ({ code: c.code, who: sure(c.w) }));
+  }
+
   // ---------- מילוי ----------
   const fire = (el, ...k) => k.forEach(x => el.dispatchEvent(new Event(x, { bubbles: true })));
   function put(el, v, log, name) { if (!el || v === '' || v == null || v === 0) return false; if (String(el.value || '').trim()) { if (String(el.value).trim() !== String(v)) log.kept.push(`${name}: ${v}`); return false; } el.value = v; if (el.value !== String(v)) { return false; } el.classList.add('got'); fire(el, 'input', 'change'); log.done.push(name); return true; }
@@ -129,14 +151,19 @@
       if (d.supplier) put(F(form, 'sup'), d.supplier.name, log, 'ספק'); else log.miss.push('ספק');
       put(F(form, 'docno'), d.docNo, log, 'מספר תעודה'); put(F(form, 'driver'), d.driver, log, 'נהג');
       const dt = F(form, 'ldate'); if (dt) { if (d.date && dt.value !== d.date) log.kept.push(`תאריך: ${he(d.date)}`); } else if (d.date && d.date !== new Date().toLocaleDateString('sv-SE')) log.kept.push(`תאריך במסמך: ${he(d.date)}`);
-      const items = d.items.filter(i => i.qty); if (!items.length) return void log.miss.push('כמויות');
+      const items = d.items.filter(i => i.qty); if (!items.length) { log.hand = true; if (d.docNo) log.unsure.push(`מספר תעודה ${d.docNo}`); return void log.miss.push('כמויות'); }
       if (!empty(form, '[data-item]', ['qty', 'plot', 'prod'])) return void log.kept.push('שורות: כבר מילאת, ולכן לא שיניתי');
       addRows(form, '[data-item]', 'item', items, (r, i) => { force(K(r, 'prod'), i.g ? kit.gradeName(i.g) : i.good || i.what); force(K(r, 'plot'), i.plot); force(K(r, 'len'), i.len); force(K(r, 'qty'), i.qty); force(K(r, 'price'), i.price); });
       log.done.push(items.length === 1 ? 'שורה אחת' : `${items.length} שורות`);
     },
     pallet(form, d, log, lines) {
+      const P = d.pal, first = P?.[0]; if (first) { d.code = first.code; if (P.length > 1) log.note.push(`בצילום יש גם את משטח ${P.slice(1).map(p => p.code).join(', ')}. רושמים כל משטח בנפרד.`); }
       const code = F(form, 'code'); if (d.code && !code.dataset.touched && !form.dataset.old && code.value !== d.code) { code.value = d.code; code.classList.add('got'); log.done.push('קוד המשטח'); }
-      const list = labels(d, lines); if (!list.length) return void log.miss.push('סוגים וכמויות');
+      const list = labels(d, lines); if (!list.some(i => i.g || i.k) && first?.who) {
+        log.miss.push('סוג וכמה קרטונים'); if (!empty(form, '[data-pal]', ['g', 'n', 'who'])) return; const r = form.querySelector('[data-pal]');
+        force(K(r, 'who'), first.who); log.done.push('לקוח'); r.classList.add('got'); log.unsure.push(`לקוח ${first.who}, השם שנקרא הכי הרבה במשטח`); return;
+      }
+      if (!list.length) return void log.miss.push('סוגים וכמויות');
       if (!empty(form, '[data-pal]', ['g', 'n', 'who'])) return void log.kept.push('שורות: כבר מילאת, ולכן לא שיניתי');
       addRows(form, '[data-pal]', 'pal', list, (r, i) => { force(K(r, 't'), 'קרטון'); K(r, 'who').value = ''; force(K(r, 'g'), i.g); force(K(r, 'len'), i.len); force(K(r, 'n'), i.n); if (i.k) force(K(r, 'k'), i.k); force(K(r, 'who'), i.who); });
       if (list.some(i => !i.g)) log.miss.push('סוג של חלק מהקרטונים'); if (list.some(i => !i.k)) log.miss.push('כמות של חלק מהקרטונים');
@@ -174,22 +201,24 @@
   function show(at, d, log) {
     const li = (t, a) => a.length ? `<p><b>${t}</b> ${a.map(esc).join(' · ')}</p>` : '';
     panel(at, `<h4>${log.done.length ? 'הצילום נקרא' : 'לא מצאתי מה למלא'}</h4>${li('מולא:', log.done)}${li('לא נמצא:', log.miss)}${li('כתוב בצילום, ולא שיניתי:', log.kept)}${d.off ? `<p class="scan__w">השורות מסתכמות ב־${fmt(d.off[0])}, ובמסמך כתוב ${fmt(d.off[1])}. בדוק את הכמויות.</p>` : ''}${log.note.map(x => `<p>${esc(x)}</p>`).join('')}
+      ${log.hand && (d.docNo || d.supplier) ? '<p class="scan__w">לא מצאתי כמויות מודפסות. כתב יד הקורא עוד לא יודע לקרוא, אז את הכמות והסוג צריך להקליד.</p>' : ''}
       ${d.skip ? `<p class="scan__w">${d.skip === 1 ? 'שורה אחת במסמך לא נקראה' : `${d.skip} שורות במסמך לא נקראו`}. צריך להשלים אותן ידנית.</p>` : ''}
       ${(x => x.length ? `<p class="scan__w">לא בטוח, בדוק במיוחד: ${esc(x.join(' · '))}</p>` : '')(log.unsure || [])}
       <p class="scan__c">${log.done.length ? 'בדוק מול הצילום לפני שמירה.' : 'אפשר לצלם שוב מקרוב, ישר ובאור טוב, או למלא ידנית.'}</p>${d.text.length ? `<details><summary>כל מה שנקרא</summary><pre dir="rtl">${esc(d.text.join('\n'))}</pre></details>` : ''}`, log.done.length ? 'ok' : 'bad');
   }
   let pending = null, chain = Promise.resolve();
-  async function read(files, at) {
+  async function read(files, at, kind) {
     let d = null, lines = [];
     for (const [i, f] of files.slice(0, 4).entries()) {
       const say = p => panel(at, `<h4>קורא את הצילום${files.length > 1 ? ` ${i + 1} מתוך ${Math.min(4, files.length)}` : ''}... ${p ? Math.round(p * 100) + '%' : ''}</h4><p class="scan__c">הקריאה נעשית במכשיר שלך, והצילום לא נשלח לזיהוי. בפעם הראשונה זה לוקח קצת יותר.</p>`);
-      say(0); const ls = await window.OCR.scan(await image(f), say); const x = understand(ls); lines = lines.concat(ls);
-      if (!d) d = x; else { d.text.push('', ...x.text); d.items.push(...x.items); for (const k of ['date', 'docNo', 'driver', 'track', 'code', 'method', 'by', 'reason', 'supplier', 'customer', 'year']) d[k] = d[k] || x[k]; d.total = d.total || x.total; d.count += x.count; d.skip += x.skip; Object.assign(d.rounds, x.rounds); d.off = d.off || x.off; }
+      say(0); const pic = await image(f), ls = await window.OCR.scan(pic, kind === 'pallet' ? p => say(p * 0.6) : say), x = understand(ls); if (kind === 'pallet') x.pal = await pallets(pic, p => say(0.6 + p * 0.4)); lines = lines.concat(ls);
+      if (!d) d = x; else { d.text.push('', ...x.text); d.items.push(...x.items); for (const k of ['date', 'docNo', 'driver', 'track', 'code', 'method', 'by', 'reason', 'supplier', 'customer', 'year']) d[k] = d[k] || x[k]; d.total = d.total || x.total; d.count += x.count; d.skip += x.skip; Object.assign(d.rounds, x.rounds); d.off = d.off || x.off; if (x.pal) d.pal = [...(d.pal || []), ...x.pal.filter(p => !(d.pal || []).some(o => o.code === p.code))]; }
     }
     return { d, lines };
   }
-  const fill = (form, kind, { d, lines }, at) => { const log = { done: [], miss: [], kept: [], note: [], unsure: ['load', 'order', 'ret'].includes(kind) ? d.items.filter(i => i.guess || i.fixed || i.doubt || !i.qty && !i.box || !i.g && !i.good).map(i => `${i.g ? kit.gradeName(i.g) : i.good || i.what || 'שורה בלי סוג'}${i.qty ? ` ${fmt(i.qty)}` : ', חסרה כמות'}`) : [] }; if (d.any || d.items.length || d.text.length) FILL[kind](form, d, log, lines); show(at, d, log); };
-  App.scan = { understand, labels };
+  const fill = (form, kind, { d, lines }, at) => { const log = { done: [], miss: [], kept: [], note: [], unsure: ['load', 'order', 'ret'].includes(kind) ? d.items.filter(i => i.guess || i.fixed || i.doubt || !i.qty && !i.box || !i.g && !i.good).map(i => `${i.g ? kit.gradeName(i.g) : i.good || i.what || 'שורה בלי סוג'}${i.qty ? ` ${fmt(i.qty)}` : ', חסרה כמות'}`) : [] }; if (kind === 'load') seen = [form, d.ids || []];
+    if (d.any || d.items.length || d.text.length || d.pal?.length) FILL[kind](form, d, log, lines); show(at, d, log); };
+  App.scan = { understand, labels, pallets };
   root.addEventListener('change', e => { // בשלב הראשון, לפני שההעלאה מרוקנת את השדה
     if (e.target.type !== 'file' || !e.target.files.length) return;
     const files = [...e.target.files], box = e.target.closest('.ph'), form = e.target.closest('form'), kind = kindOf(form), card = e.target.closest('[data-load-photos]');
@@ -198,7 +227,7 @@
     chain = chain.then(async () => {
       if (!at.isConnected) return;
       try {
-        const r = await read(files, at);
+        const r = await read(files, at, kind);
         if (!at.isConnected) return;
         if (!card) return fill(form, kind, r, at);
         const n = r.d.items.filter(i => i.qty).length; if (!n && !r.d.docNo) return show(at, r.d, { done: [], miss: [], kept: [], note: [] });

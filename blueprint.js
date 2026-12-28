@@ -127,6 +127,13 @@ window.BLUEPRINT = {
         { id: 'reason', label: 'מה הבעיה', type: 'text' },
         { id: 'date', label: 'תאריך', type: 'date' }
       ] },
+    // נראה במסך "הערות" (notes.js)
+    { id: 'notes', label: 'הערות', item: 'הערה', gender: 'f', icon: 'chat', hidden: true,
+      title: 'text', subtitle: 'name',
+      fields: [
+        { id: 'text', label: 'הערה', type: 'longtext', required: true },
+        { id: 'name', label: 'מי כתב', type: 'text' }
+      ] },
     // נראה במסך "חלקות וצפי קטיף" (plots.js), ולכן לא מופיע שוב ברשימה של "עוד"
     { id: 'harvest', label: 'קטיף לפי חלקה', item: 'שנת קטיף', gender: 'f', icon: 'chart', hidden: true,
       title: 'plot', subtitle: 'year',
@@ -157,6 +164,7 @@ window.BLUEPRINT = {
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
   more: [
+    { view: 'notes', label: 'הערות', icon: 'chat', sub: '' },
     { view: 'returns', label: 'חזרות והתייבשות', icon: 'box', sub: 'מה חזר מהמיון ומלקוחות, ולאיזה ספק להחזיר' },
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
     { view: 'container', label: 'כמה נכנס במכולה', icon: 'truck', sub: 'כמה קרטונים וכמה לולבים, לפי סוג המכולה' },

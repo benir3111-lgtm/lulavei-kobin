@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const App = window.LazyApp, h = App.helpers, { esc } = h, BP = window.BLUEPRINT;
-  const mine = new Map(), SCREEN = { returns: '#/x/returns', harvest: '#/x/plots' };
+  const mine = new Map(), SCREEN = { returns: '#/x/returns', harvest: '#/x/plots', notes: '#/x/notes' };
   let seen = null, lack = null, box;
   App.mine = id => { if (id) mine.set(id, Date.now()); };
   const own = id => Date.now() - (mine.get(id) || 0) < 60000;
@@ -21,7 +21,7 @@
     for (const t of BP.tables) for (const r of h.rows[t.id] || []) {
       const sf = h.statusField(t), st = sf ? r[sf.id] : '', was = seen?.get(r.id), href = SCREEN[t.id] || `#/t/${t.id}/${r.id}`;
       now.set(r.id, { t, at: r.updated_at, st, name: name(t, r) });
-      if (!seen || own(r.id)) continue;
+      if (!seen || own(r.id) || (t.id === 'notes' && location.hash.startsWith('#/x/notes'))) continue;
       if (!was) out.push({ k: t.id === 'orders' ? 0 : 2, href, what: `${t.item} ${she(t, 'חדש', 'חדשה')}`, name: name(t, r) });
       else if (was.st !== st) out.push({ k: 1, href, what: t.id === 'orders' && st === 'נמסרה' ? 'המשלוח התקבל אצל הלקוח' : `${t.item} ${she(t, 'עבר', 'עברה')} לשלב: ${st}`, name: name(t, r) });
       else if (was.at !== r.updated_at) out.push({ k: 3, href, what: `${t.item} ${she(t, 'עודכן', 'עודכנה')}`, name: name(t, r) });

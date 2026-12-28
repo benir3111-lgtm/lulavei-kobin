@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const App = window.LazyApp, h = App.helpers, { esc, icon } = h, root = document.getElementById('app');
-  const rows = t => h.rows[t] || [], ONE = { orders: 'הזמנה', loads: 'משאית', pallets: 'משטח', customers: 'לקוח', suppliers: 'ספק', payments: 'תשלום', grades: 'רמה', intake: 'תיקון מלאי', returns: 'חזרה', harvest: 'שנת קטיף' };
+  const rows = t => h.rows[t] || [], ONE = { orders: 'הזמנה', loads: 'משאית', pallets: 'משטח', customers: 'לקוח', suppliers: 'ספק', payments: 'תשלום', grades: 'רמה', intake: 'תיקון מלאי', returns: 'חזרה', harvest: 'שנת קטיף', notes: 'הערה' };
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   // שם של רשומה קשורה, גם אם גם היא נמחקה
   const linked = (t, id) => { const T = h.table(t), r = rows(t).find(x => x.id === id) || rows('trash').find(x => x.t === t && x.row?.id === id)?.row; return r ? String(r[T.title] || '') : ''; };
@@ -10,7 +10,7 @@
   const info = ({ t, row: r }) => [
     t === 'orders' && [linked('customers', r.customer), r.status, App.linesText?.(r.lines)], t === 'loads' && [linked('suppliers', r.supplier), r.net && `${fmt(r.net)} לולבים`],
     t === 'pallets' && [r.summary], t === 'payments' && [r.amount && h.money(r.amount, r.currency), r.method], t === 'customers' && [r.city, r.phone], t === 'suppliers' && [r.phone], t === 'intake' && [r.kind, r.qty && `${fmt(r.qty)} לולבים`],
-    t === 'returns' && [r.qty && `${fmt(r.qty)} לולבים`, r.prod, linked('customers', r.customer) || linked('loads', r.load)], t === 'harvest' && [r.year]].flat().filter(Boolean).join(' · ');
+    t === 'returns' && [r.qty && `${fmt(r.qty)} לולבים`, r.prod, linked('customers', r.customer) || linked('loads', r.load)], t === 'harvest' && [r.year], t === 'notes' && [r.name]].flat().filter(Boolean).join(' · ');
   let sure = '';
   App.view('trash', () => {
     const list = rows('trash').filter(x => x.row && h.table(x.t) && !rows(x.t).some(r => r.id === x.row.id)).sort((a, b) => String(b.at).localeCompare(String(a.at)));

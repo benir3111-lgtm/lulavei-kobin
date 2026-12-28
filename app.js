@@ -541,6 +541,7 @@
     live: LIVE, preview: PREVIEW,
     get role() { return role; },
     get ws() { return ws; },
+    get email() { return session?.user?.email || ''; },
     get sb() { return sb; },
     rpc: async (name, args) => { Object.values(args || {}).forEach(v => typeof v === 'string' && v.length === 36 && App.mine?.(v)); const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; },
     reload: () => refresh(true)

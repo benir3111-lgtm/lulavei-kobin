@@ -3,7 +3,7 @@
   'use strict';
   const App = window.LazyApp, h = App.helpers, { esc, icon } = h, BP = window.BLUEPRINT, root = document.getElementById('app');
   const clean = s => String(s ?? '').toLowerCase().replace(/[\u0591-\u05c7"'׳״`’”.,()\-–·|]/g, ' ').replace(/\s+/g, ' ').trim();
-  const SCREEN = { returns: '#/x/returns', harvest: '#/x/plots' }, SHOW = 6;
+  const SCREEN = { returns: '#/x/returns', harvest: '#/x/plots', notes: '#/x/notes' }, SHOW = 6;
   let q = '', all = '';
   // כל המילים של הרשומה: השדות שלה, וגם השורות שבתוכה (סוגים, חלקות, למי מיועד)
   function words(t, r) {

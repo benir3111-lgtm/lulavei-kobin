@@ -156,17 +156,18 @@
   const F = id => h.field(h.table('orders'), id);
   function lastPrice(cid, gid, cur) { // המחיר האחרון של הלקוח הזה, ואם אין, מחיר הבסיס (בשקלים בלבד)
     const past = rows('orders').filter(o => o.customer === cid && o.currency === cur).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).flatMap(o => o.lines || []).find(l => l.g === gid && l.p !== '' && l.p != null);
-    return past ? past.p : cur === 'שקל' ? byId('grades', gid)?.price ?? '' : '';
+    const was = past ? '' : App.pastPrice?.(cid, gid, cur); // ומהאקסל של עונות קודמות
+    return past ? past.p : was !== undefined ? was : cur === 'שקל' ? byId('grades', gid)?.price ?? '' : '';
   }
   App.over['orders/form'] = (o, params) => {
-    const v = o || { customer: params.get('customer') || '', status: 'חדשה', lines: [] };
+    const v = o || App.likeOrder?.(params) || { customer: params.get('customer') || '', status: 'חדשה', lines: [] };
     const back = o ? `#/t/orders/${esc(o.id)}` : '#/t/orders';
     const known = [...rows('grades')].sort((a, b) => (noOf(a) || 999) - (noOf(b) || 999)).map(g => g.id);
     const all = [...known, ...(v.lines || []).map(l => l.g).filter(g => !known.includes(g))];
     return `${h.top(o ? 'עריכת הזמנה' : 'הזמנה חדשה', '', back)}
       <form class="form" data-order="${o ? esc(o.id) : ''}" novalidate>
         ${h.fieldHtml(F('customer'), v.customer)}
-        <a class="chip-btn" style="justify-self:start" href="#/t/customers/new">${icon('plus')}<span>לקוח חדש</span></a>
+        <a class="chip-btn" style="justify-self:start" href="#/t/customers/new">${icon('plus')}<span>לקוח חדש</span></a>${o ? '' : '<div data-past></div>'}
         <div class="f"><span>כמות מכל רמה</span><div class="card grid-lines">
           <div class="gl gl--h"><span></span><span>קרטונים</span><span>יחידות</span><span>מחיר ללולב</span></div>
           ${all.map(g => { const l = (v.lines || []).find(x => x.g === g) || {}; const inp = (k, val) => `<input data-k="${k}" type="text" inputmode="decimal" dir="ltr" value="${esc(val || (k === 'p' && val === 0 ? 0 : ''))}" aria-label="${esc(gradeName(g))} ${k === 'c' ? 'קרטונים' : k === 'u' ? 'יחידות' : 'מחיר'}">`;
@@ -193,6 +194,7 @@
   }
   function live(form, customerChanged) {
     const { old, customer, currency, lines } = readForm(form), have = !old || RANK.includes(old.status) ? availFor(old?.id) : null;
+    const hint = form.querySelector('[data-past]'); if (hint) hint.innerHTML = App.pastHint?.(customer) || '';
     let total = 0, units = 0;
     for (const { el, l } of lines) {
       const p = el.querySelector('[data-k=p]');

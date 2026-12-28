@@ -139,6 +139,7 @@
     const v = l || {}, back = l ? `#/t/loads/${esc(l.id)}` : '#/t/loads', items = v.items?.length ? v.items : [{}];
     return `${h.top(l ? 'עריכת משאית' : 'משאית הגיעה', '', back)}<form class="form" data-load="${esc(v.id || uuid())}" data-old="${l ? 1 : ''}" novalidate>
       <div class="f"><label for="sup">ספק <i>*</i></label><input id="sup" name="sup" list="sups" maxlength="100" autocomplete="off" value="${esc(l ? supplier(l) : '')}"><datalist id="sups">${rows('suppliers').map(s => `<option value="${esc(s.name)}">`).join('')}</datalist></div>
+      <div class="f"><label for="driver">מי הנהג</label><input id="driver" name="driver" list="drivers" maxlength="60" autocomplete="off" value="${esc(v.driver || '')}"><datalist id="drivers">${[...new Set(rows('loads').map(x => x.driver).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
       ${l ? '' : `<div class="f"><span>צילום תעודת משלוח או קבלה</span>${photos('doc', [])}</div>`}
       <div class="f"><span>איפה ממיינים</span>${pills('place', v.place && !PLACES.includes(v.place) ? [...PLACES, v.place] : PLACES, v.place)}</div>
       <div class="f"><label for="docno">מספר תעודה</label><input id="docno" name="docno" dir="ltr" maxlength="50" value="${esc(v.docNo)}"></div>
@@ -154,7 +155,7 @@
     const by = {}; ps.forEach(p => (p.lines || []).forEach(x => { const k = typeName(x); by[k] = (by[k] || 0) + int(x.n) * int(x.k); }));
     const pct = n => l.net ? ` (${Math.round(n / l.net * 1000) / 10}%)` : '';
     return `${h.top(l.number, '', '#/t/loads')}
-      <section class="card detail-hero"><h2>${esc(supplier(l) || 'ספק')}</h2><p>${esc([`הגיעה ${App.moment(l)}`, l.place && `מיון ${l.place}`, l.docNo && `תעודה ${l.docNo}`].filter(Boolean).join(' · '))}</p>
+      <section class="card detail-hero"><h2>${esc(supplier(l) || 'ספק')}</h2><p>${esc([`הגיעה ${App.moment(l)}`, l.driver && `נהג: ${l.driver}`, l.place && `מיון ${l.place}`, l.docNo && `תעודה ${l.docNo}`].filter(Boolean).join(' · '))}</p>
         <div class="statuses">${h.optList(h.statusField(h.table('loads'))).map(s => `<button style="--c:var(--c-${s.color})" class="${l.status === s.v ? 'on' : ''}" data-load-status="${esc(s.v)}" data-id="${esc(l.id)}">${esc(s.v)}</button>`).join('')}</div></section>
       ${l.doc?.length ? '' : '<p class="demo-note">עוד לא צולמה תעודת משלוח או קבלה.</p>'}
       <div data-load-photos="${esc(l.id)}"><section class="card set"><h3>צילום תעודת משלוח או קבלה</h3>${photos('doc', l.doc)}</section>
@@ -371,7 +372,7 @@
       for (const r of form.querySelectorAll('[data-item]')) { const v = read(r); if (!int(v.qty)) { if (v.plot || v.prod) return h.toast(`חסרה כמות: ${v.plot || v.prod}`); continue; } items.push({ id: r.dataset.item, plot: v.plot, len: v.len, cut: v.cut, qty: int(v.qty), ret: 0, prod: v.prod || '', g: rows('grades').find(g => g.name === v.prod)?.id || '', state: v.state || '', sorted: !!v.sorted, packed: !!v.packed }); if (v.price) prices[r.dataset.item] = num(v.price); }
       const doc = paths(form, 'doc');
       if (!d.old && !doc.length && !form.dataset.warned) { form.dataset.warned = 1; return h.toast('לא צולמה תעודה. שמירה נוספת תמשיך בלי צילום'); }
-      const patch = { supplierName: val('sup'), place: pick('place'), docNo: val('docno'), note: val('lnote'), items };
+      const patch = { supplierName: val('sup'), driver: val('driver'), place: pick('place'), docNo: val('docno'), note: val('lnote'), items };
       if (owner()) patch.prices = prices; if (doc.length) patch.doc = doc; if (val('ldate')) patch.date = val('ldate');
       act = () => saveLoad(d.load, patch); go = `#/t/loads/${d.load}`; msg = d.old ? 'השינויים נשמרו' : 'המשאית נרשמה';
     } else if (d.pallet) {

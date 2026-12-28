@@ -67,6 +67,7 @@ window.BLUEPRINT = {
         { id: 'supplier', label: 'ספק', type: 'relation', table: 'suppliers', required: true },
         { id: 'status', label: 'שלב', type: 'status', options: [{ v: 'הגיעה', color: 'red' }, { v: 'במיון', color: 'orange' }, { v: 'המיון הסתיים', color: 'green', done: true }] },
         { id: 'date', label: 'תאריך', type: 'date' },
+        { id: 'driver', label: 'מי הנהג', type: 'text' },
         { id: 'place', label: 'איפה ממיינים', type: 'select', options: ['רחוב', 'טירת צבי', 'קרית ספר'] },
         { id: 'docNo', label: 'מספר תעודה', type: 'text' },
         { id: 'net', label: 'כמה לולבים התקבלו', type: 'number', auto: true },

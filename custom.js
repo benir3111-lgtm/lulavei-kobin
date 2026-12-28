@@ -19,7 +19,7 @@
   const lastAt = (r, s) => (r.log || []).filter(x => x.v === s).pop()?.at || '';
   App.full = full;
   App.moment = r => { const c = r.created_at; return !c ? full(r.date) : !r.date || r.date === new Date(c).toLocaleDateString('sv-SE') ? full(c) : `${full(r.date)}, נרשם ${full(c)}`; };
-  App.itemNote = (t, r) => t === 'orders' ? (x => x ? `${r.status} · ${x}` : '')(r.status === 'נמסרה' && r.received ? full(r.received.at) : full(lastAt(r, r.status) || (r.status === 'חדשה' ? r.created_at : ''))) : ['loads', 'pallets', 'payments', 'intake'].includes(t) ? App.moment(r) : '';
+  App.itemNote = (t, r) => t === 'orders' ? [(x => x ? `${r.status} · ${x}` : '')(r.status === 'נמסרה' && r.received ? full(r.received.at) : full(lastAt(r, r.status) || (r.status === 'חדשה' ? r.created_at : ''))), (n => n ? `חסר ${fmt(n)}` : '')(lackSum(r))].filter(Boolean).join(' · ') : ['loads', 'pallets', 'payments', 'intake'].includes(t) ? App.moment(r) : '';
 
   // ---------- חישובים ----------
   const packOf = l => num(l.k) || num(byId('grades', l.g)?.pack) || 0;
@@ -63,10 +63,31 @@
       return s;
     });
   }
+  // ---------- מה חסר ----------
+  // אפשר להזמין ולאשר גם מעל המלאי. מה שיש מתחלק לפי התור: מה שכבר ארוז, אחר כך לפי זמן האישור, ובסוף הזמנות חדשות.
+  // שום דבר לא נשמר: ברגע שנרשם משטח או תיקון מלאי, מחושב מחדש מה עוד חסר
+  const RANK = ['מוכנה', 'באריזה', 'אושרה', 'חדשה'];
+  const needOf = o => (o.lines || []).reduce((m, l) => (m[l.g] = (m[l.g] || 0) + unitsOf(l), m), {});
+  const queue = () => rows('orders').filter(o => RANK.includes(o.status)).map(o => ({ o, r: RANK.indexOf(o.status), t: new Date((o.status !== 'חדשה' && lastAt(o, 'אושרה')) || o.created_at || 0).getTime() || 0 })).sort((a, b) => a.r - b.r || a.t - b.t).map(x => x.o);
+  let lackMemo = null;
+  function lacks() {
+    if (lackMemo) return lackMemo;
+    queueMicrotask(() => { lackMemo = null; });
+    const left = Object.fromEntries(stock().map(s => [s.g.id, Math.max(0, s.in - s.out)])), all = {};
+    for (const o of queue()) for (const [g, n] of Object.entries(needOf(o))) { const miss = Math.max(0, n - (left[g] || 0)); left[g] = Math.max(0, (left[g] || 0) - n); if (miss) (all[o.id] = all[o.id] || {})[g] = miss; }
+    return (lackMemo = all);
+  }
+  const lackOf = o => lacks()[o.id] || {}, lackSum = o => Object.values(lackOf(o)).reduce((a, n) => a + n, 0);
+  // כמה יש להזמנה הזו אחרי מי שלפניה בתור. הזמנה שעוד לא נשמרה היא האחרונה
+  function availFor(id) {
+    const left = Object.fromEntries(stock().map(s => [s.g.id, Math.max(0, s.in - s.out)]));
+    for (const o of queue()) { if (o.id === id) break; for (const [g, n] of Object.entries(needOf(o))) left[g] = Math.max(0, (left[g] || 0) - n); }
+    return left;
+  }
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
   App.linesText = ls => (ls || []).map(l => `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
-  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, noPack, gradeName, gradeNo, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
+  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf, noPack, gradeName, gradeNo, lackSum, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------
@@ -88,17 +109,19 @@
     const warn = [];
     if (noPack(o).length) warn.push(`חסר כמה לולבים יש בקרטון: ${noPack(o).map(l => gradeName(l.g)).join(', ')}. ממלאים במסך "רמות ומלאי".`);
     if (noPrice(o).length) warn.push(`חסר מחיר: ${noPrice(o).map(l => gradeName(l.g)).join(', ')}.`);
+    const lack = lackOf(o), lackText = Object.entries(lack).map(([g, n]) => `${gradeName(g)}: ${fmt(n)}`).join(', ');
     return `${h.top(o.number, '', '#/t/orders')}
       <section class="card detail-hero"><h2><a href="#/t/customers/${esc(o.customer)}">${esc(customerName(o))}</a></h2>
         <p>${esc([c.contact, c.city].filter(Boolean).join(' · '))}${o.fromForm ? ' · הוזמן בטופס הסוחרים' : ''}</p>
         <div class="statuses">${h.optList(sf).map(s => `<button style="--c:var(--c-${s.color})" class="${o.status === s.v ? 'on' : ''}" data-set-status="${esc(s.v)}" data-t="orders" data-id="${esc(o.id)}">${esc(s.v)}</button>`).join('')}</div>
       </section>
+      ${lackText ? `<p class="card missbox"><b>חסר במלאי</b><span>${esc(lackText)}</span><small>כשתירשם סחורה זה יתעדכן לבד</small></p>` : ''}
       ${warn.map(w => `<p class="demo-note">${esc(w)}</p>`).join('')}
       ${App.track ? App.track(o) : ''}
       <div class="actions">${c.phone ? `<a class="action" href="tel:+${h.intl(c.phone)}">${icon('phone')}<span>חיוג</span></a><a class="action action--wa" href="${wa}" target="_blank" rel="noopener">${icon('chat')}<span>וואטסאפ</span></a>` : ''}
         <a class="action" href="#/t/orders/${esc(o.id)}/edit">${icon('edit')}<span>עריכה</span></a></div>
       <section class="card set"><h3>כמות מכל רמה</h3>
-        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g">${noTag(gradeNo(l.g))}<b>${esc(gradeName(l.g))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} לולבים${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small></span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
+        <div class="lines">${(o.lines || []).map(l => `<div class="ln"><span class="g">${noTag(gradeNo(l.g))}<b>${esc(gradeName(l.g))}</b></span><span>${esc(lineText(l))}<small>${fmt(unitsOf(l))} לולבים${l.p === '' || l.p == null ? '' : ' × <span class="ltr">' + esc(money(l.p, o.currency)) + '</span>'}</small>${lack[l.g] ? `<small class="miss">חסר ${fmt(lack[l.g])}</small>` : ''}</span><strong class="ltr">${l.p === '' || l.p == null ? '–' : esc(money(unitsOf(l) * num(l.p), o.currency))}</strong></div>`).join('') || '<p class="muted">עוד לא נבחרו רמות.</p>'}</div>
         <div class="sum"><div><span>סה״כ</span><b class="ltr">${esc(money(o.total, o.currency))}</b></div><div><span>שולם</span><b class="ltr">${esc(money(o.paid, o.currency))}</b></div><div class="due"><span>נשאר לתשלום</span><b class="ltr">${esc(money(o.balance, o.currency))}</b></div></div>
         <a class="btn btn--primary" href="#/t/payments/new?customer=${encodeURIComponent(o.customer)}&order=${encodeURIComponent(o.id)}&amount=${o.balance > 0 ? o.balance : ''}">${icon('plus')}<span>תשלום</span></a>
       </section>
@@ -169,14 +192,14 @@
     return { old, customer, currency, lines };
   }
   function live(form, customerChanged) {
-    const { customer, currency, lines } = readForm(form);
+    const { old, customer, currency, lines } = readForm(form), have = !old || RANK.includes(old.status) ? availFor(old?.id) : null;
     let total = 0, units = 0;
     for (const { el, l } of lines) {
       const p = el.querySelector('[data-k=p]');
       if (customerChanged && customer && !p.dataset.touched) { p.value = lastPrice(customer, l.g, currency); l.p = p.value === '' ? '' : num(p.value); }
       const n = unitsOf(l), used = l.c || l.u;
       units += n; total += n * num(l.p);
-      el.querySelector('[data-line]').innerHTML = !used ? '' : l.c && !packOf(l) ? 'חסר כמה לולבים יש בקרטון. אפשר לשמור, ולהשלים במסך "רמות ומלאי".' : `${fmt(n)} לולבים · <span class="ltr">${l.p === '' ? 'בלי מחיר' : esc(money(n * num(l.p), currency))}</span>`;
+      el.querySelector('[data-line]').innerHTML = !used ? '' : l.c && !packOf(l) ? 'חסר כמה לולבים יש בקרטון. אפשר לשמור, ולהשלים במסך "רמות ומלאי".' : `${fmt(n)} לולבים · <span class="ltr">${l.p === '' ? 'בלי מחיר' : esc(money(n * num(l.p), currency))}</span>${have && n > (have[l.g] || 0) ? ` · <span class="miss">חסר ${fmt(n - (have[l.g] || 0))}, אפשר להזמין</span>` : ''}`;
     }
     form.querySelector('[data-total]').innerHTML = `<div><span>${fmt(units)} לולבים</span></div><div class="due"><span>סה״כ</span><b class="ltr">${esc(money(round(total), currency))}</b></div>`;
   }
@@ -233,11 +256,6 @@
     if (!(o.lines || []).length) return 'אין בהזמנה לולבים';
     if (noPack(o).length) return `קודם ממלאים כמה לולבים יש בקרטון: ${noPack(o).map(l => gradeName(l.g)).join(', ')}`;
     if (o.status === 'חדשה' || o.status === 'בוטלה') {
-      const need = {};
-      o.lines.forEach(l => { need[l.g] = (need[l.g] || 0) + unitsOf(l); });
-      const short = stock().filter(s => need[s.g.id] > s.free);
-      if (short.length && o._warned !== v) { o._warned = v; return `אין מספיק במלאי: ${short.map(s => `${s.g.name} (חסרים ${fmt(need[s.g.id] - s.free)})`).join(', ')}. לחיצה נוספת תאשר בכל זאת`; }
-      delete o._warned;
       o.lines.forEach(l => { if (!num(l.k)) l.k = packOf(l); }); // מרגע האישור, שינוי בגודל הקרטון לא משנה הזמנה ישנה
     }
     return '';
@@ -251,17 +269,17 @@
   document.addEventListener('scroll', e => { if (e.target.classList?.contains('stocks')) stockAt = e.target.scrollLeft; }, true);
   const afterText = App.after;
   App.after = el => { afterText(el); const s = document.querySelector('.stocks'); if (!s) stockAt = 0; else if (stockAt) s.scrollLeft = stockAt; };
-  const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${noTag(noOf(s.g))}<span>${esc(s.g.name)}</span></h3><b class="ltr">${fmt(s.free)}</b></header><p>פנוי למכירה</p>
+  const stockCard = s => `<article class="card stock ${s.low ? 'low' : ''}"><header><h3>${noTag(noOf(s.g))}<span>${esc(s.g.name)}</span></h3><b class="ltr">${fmt(Math.abs(s.free))}</b></header><p>${s.free < 0 ? 'חסר להזמנות' : 'פנוי למכירה'}</p>
     <p class="muted">יש במחסן עכשיו: <b>${fmt(s.in - s.out)}</b>${s.long ? ` · מהמשטחים שנכנסו, ארוכים: <b>${fmt(s.long)}</b>` : ''}</p>
     <dl><div><dt>נכנס</dt><dd>${fmt(s.in)}</dd></div><div><dt>שמור להזמנות</dt><dd>${fmt(s.held)}</dd></div><div><dt>יצא</dt><dd>${fmt(s.out)}</dd></div><div><dt>בהזמנות חדשות</dt><dd>${fmt(s.asked)}</dd></div></dl>
-    ${s.asked > Math.max(0, s.free) ? `<p class="alert">בהזמנות החדשות ביקשו ${fmt(s.asked - Math.max(0, s.free))} יותר ממה שפנוי</p>` : ''}
+    ${(w => w.length ? `<div class="wait"><b>מחכות לסחורה</b>${w.slice(0, 5).map(o => `<a href="#/t/orders/${esc(o.id)}"><span>${esc(o.number)} · ${esc(customerName(o))}</span><strong class="miss">חסר ${fmt(lackOf(o)[s.g.id])}</strong></a>`).join('')}${w.length > 5 ? `<small>ועוד ${w.length - 5} הזמנות</small>` : ''}<small>כשתירשם סחורה זה יתעדכן לבד</small></div>` : '')(queue().filter(o => lackOf(o)[s.g.id]))}
     <div class="wa"><a class="btn btn--ghost btn--sm" href="#/t/intake/new?grade=${encodeURIComponent(s.g.id)}&kind=${encodeURIComponent('כניסה')}">${icon('plus')}<span>תיקון מלאי</span></a><a class="btn btn--ghost btn--sm" href="#/t/grades/${esc(s.g.id)}/edit">${icon('edit')}<span>עריכה</span></a></div></article>`;
-  App.view('stock', () => `${h.top('מלאי')}<p class="muted">המלאי עולה לבד מכל משטח שנרשם, ויורד לבד כשהזמנה עוברת ל"אושרה".</p>
+  App.view('stock', () => `${h.top('מלאי')}<p class="muted">המלאי עולה לבד מכל משטח שנרשם, ויורד לבד כשהזמנה עוברת ל"אושרה". אפשר להזמין גם כשחסר.</p>
     ${rows('grades').some(g => !num(g.pack)) ? `<p class="demo-note">ברמות ${esc(rows('grades').filter(g => !num(g.pack)).map(g => g.name).join(', '))} עוד לא כתוב כמה לולבים יש בקרטון. לוחצים על "עריכה" וממלאים פעם אחת.</p>` : ''}
     <div class="stocks" tabindex="0" role="group" aria-label="מלאי לפי סוג, גלילה לרוחב">${stock().map(stockCard).join('')}</div><a class="btn btn--ghost" style="margin-top:14px" href="#/t/grades/new">${icon('plus')}<span>רמה חדשה</span></a>`);
   App.homeExtra = () => {
     const low = stock().filter(s => s.low);
-    return low.length ? `<section class="section"><div class="section__head"><h2>המלאי עומד להיגמר</h2><a href="#/x/stock"><span>מלאי</span></a></div><div class="quick">${low.map(s => `<a class="chip-btn" href="#/x/stock"><span class="dot" style="--c:var(--c-red)"></span><span>${esc(s.g.name)}</span> <b class="ltr">${fmt(s.free)}</b></a>`).join('')}</div></section>` : '';
+    return low.length ? `<section class="section"><div class="section__head"><h2>המלאי עומד להיגמר</h2><a href="#/x/stock"><span>מלאי</span></a></div><div class="quick">${low.map(s => `<a class="chip-btn" href="#/x/stock"><span class="dot" style="--c:var(--c-red)"></span><span>${esc(s.g.name)}</span> ${s.free < 0 ? `<b class="miss">חסר ${fmt(-s.free)}</b>` : `<b class="ltr">${fmt(s.free)}</b>`}</a>`).join('')}</div></section>` : '';
   };
 
   // ---------- אריזה: בלי מחירים ----------

@@ -3,7 +3,7 @@
   'use strict';
   const App = window.LazyApp, h = App.helpers, { esc } = h, BP = window.BLUEPRINT;
   const mine = new Map(), SCREEN = { returns: '#/x/returns', harvest: '#/x/plots' };
-  let seen = null, box;
+  let seen = null, lack = null, box;
   App.mine = id => { if (id) mine.set(id, Date.now()); };
   const own = id => Date.now() - (mine.get(id) || 0) < 60000;
   const she = (t, m, f) => t.gender === 'f' ? f : m;
@@ -26,6 +26,10 @@
       else if (was.st !== st) out.push({ k: 1, href, what: t.id === 'orders' && st === 'נמסרה' ? 'המשלוח התקבל אצל הלקוח' : `${t.item} ${she(t, 'עבר', 'עברה')} לשלב: ${st}`, name: name(t, r) });
       else if (was.at !== r.updated_at) out.push({ k: 3, href, what: `${t.item} ${she(t, 'עודכן', 'עודכנה')}`, name: name(t, r) });
     }
+    // הזמנה שחיכתה לסחורה, ועכשיו כבר לא חסר לה כלום
+    const orders = (h.rows.orders || []).filter(o => ['חדשה', 'אושרה', 'באריזה', 'מוכנה'].includes(o.status)), miss = new Set(orders.filter(o => App.kit.lackSum(o)).map(o => o.id));
+    if (lack) for (const o of orders) if (lack.has(o.id) && !miss.has(o.id)) out.push({ k: 0, href: `#/t/orders/${o.id}`, what: 'הסחורה הגיעה, כבר לא חסר', name: name(h.table('orders'), o) });
+    lack = miss;
     if (seen) for (const [id, w] of seen) if (!now.has(id) && !own(id)) out.push({ k: 4, href: '#/x/trash', what: `${w.t.item} ${she(w.t, 'נמחק', 'נמחקה')}`, name: w.name });
     seen = now;
     if (out.length) show(out.sort((a, b) => a.k - b.k));

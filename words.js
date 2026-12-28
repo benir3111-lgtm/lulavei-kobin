@@ -14,7 +14,7 @@ window.KOBIN_EN = {
   'סוחר או חנות': 'Dealer / shop', 'ישיבה או ארגון': 'Yeshiva / organization', 'חו״ל': 'Abroad', 'שקל': 'ILS', 'דולר': 'USD', 'אירו': 'EUR', 'ליש״ט': 'GBP', 'עברית': 'Hebrew', 'אנגלית': 'English',
   'תאריך יציאה': 'Ship date', 'איך מגיע': 'Delivery', 'מוביל ומספר מעקב': 'Carrier & tracking', 'סכום ההזמנה': 'Order total', 'נשאר לתשלום': 'Balance due', 'הערה לאריזה': 'Packing note', 'הערה פנימית': 'Internal note',
   'איסוף עצמי': 'Pickup', 'הובלה בארץ': 'Delivery in Israel', 'משלוח לחו״ל': 'Shipping abroad',
-  'שם הרמה': 'Grade name', 'מספר להזמנה': 'Order no.', 'בוחרים מספר וכמות': 'Pick a number and quantity', 'לולבים בקרטון': 'Per carton', 'מחיר בסיס ללולב': 'Base price each', 'להתריע כשנשארו פחות מ': 'Alert below', 'תיאור': 'Description',
+  'שם הרמה': 'Grade name', 'חסר להזמנות': 'Short', 'חסר במלאי': 'Out of stock', 'מחכות לסחורה': 'Waiting for stock', 'מספר להזמנה': 'Order no.', 'בוחרים מספר וכמות': 'Pick a number and quantity', 'לולבים בקרטון': 'Per carton', 'מחיר בסיס ללולב': 'Base price each', 'להתריע כשנשארו פחות מ': 'Alert below', 'תיאור': 'Description',
   'סוג': 'Type', 'כמה לולבים': 'Quantity', 'תאריך': 'Date', 'מאיפה הגיע': 'Source', 'כניסה': 'In', 'פחת או תיקון': 'Loss / correction',
   'סכום, במטבע של הלקוח': 'Amount, customer currency', 'איך שולם': 'Method', 'אם שולם במטבע אחר: כמה ואיזה': 'If paid in another currency', 'צילום אסמכתא': 'Receipt photo',
   'מזומן': 'Cash', 'העברה': 'Transfer', 'צ׳ק': 'Check', 'ביט': 'Bit', 'אשראי': 'Card',

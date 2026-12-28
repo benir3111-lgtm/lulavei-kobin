@@ -334,7 +334,7 @@
   });
 
   // ---------- הגדרות: צוות ----------
-  const pwCard = '<h3>סיסמה לכניסה</h3><p class="muted">קובעים פעם אחת, ואז נכנסים בלי לחכות לקישור במייל.</p><form data-pw class="wa"><input type="password" autocomplete="new-password" minlength="8" required dir="ltr" placeholder="לפחות 8 תווים" aria-label="סיסמה חדשה" class="pw"><button class="btn btn--primary btn--sm">שמירה</button></form>';
+  const pwCard = '<h3>הטלפון לכניסה</h3><p class="muted">נכנסים עם המייל, הטלפון הזה וקוד שמגיע למייל. החלפת מספר? מעדכנים כאן.</p><form data-pw class="wa"><input type="tel" autocomplete="tel" required dir="ltr" placeholder="050-0000000" aria-label="הטלפון לכניסה" class="pw"><button class="btn btn--primary btn--sm">שמירה</button></form>';
   App.settingsExtra = () => local
     ? '<button class="btn btn--ghost" data-act="packer">לראות את המערכת כמו עובד</button>'
     : pwCard + '<h3>צוות</h3><p class="muted">בעלים רואה הכל. עובד מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וחובות.</p><div data-team></div><form data-team-add class="form"><div class="f"><label for="tm">המייל של איש הצוות</label><input id="tm" type="email" dir="ltr" required></div><div class="wa"><button class="btn btn--primary btn--sm" value="member">הוספת עובד</button><button class="btn btn--ghost btn--sm" value="owner">הוספת בעלים</button></div></form>';
@@ -342,6 +342,7 @@
     const box = root.querySelector('[data-team]:empty');
     if (!box || !h.sb) return;
     box.textContent = 'טוען...';
+    h.rpc('kobin_staff_phone', { p_phone: null }).then(p => { const i = root.querySelector('[data-pw] input'); if (i && p && !i.value) i.value = '0' + p; }).catch(() => {});
     const { data, error } = await h.sb.from('members').select('email, role').eq('workspace_id', h.ws.id);
     box.innerHTML = error ? 'הצוות לא נטען' : data.map(m => `<div class="ln"><span><b class="ltr">${esc(m.email)}</b><small>${m.role === 'owner' ? 'בעלים' : 'עובד'}</small></span>${m.role === 'owner' ? '' : `<button class="btn btn--danger btn--sm" data-act="unteam" data-v="${esc(m.email)}">הסרה</button>`}</div>`).join('');
   }
@@ -361,9 +362,8 @@
     if (!e.target.closest('[data-pw]')) return;
     e.preventDefault();
     const input = e.target.querySelector('input');
-    const { error } = await h.sb.auth.updateUser({ password: input.value });
-    if (!error) input.value = '';
-    h.toast(error ? (/different|same/i.test(error.message) ? 'זו כבר הסיסמה שלך' : 'השמירה נכשלה. נסה סיסמה אחרת') : 'הסיסמה נשמרה');
+    if (input.value.replace(/\D/g, '').length < 9) { h.toast('מספר הטלפון לא מלא'); return; }
+    try { await h.rpc('kobin_staff_phone', { p_phone: input.value, p_change: true }); h.toast('הטלפון נשמר. מעכשיו נכנסים איתו'); } catch { h.toast('השמירה נכשלה. נסה שוב'); }
   });
   root.addEventListener('submit', async e => {
     if (!e.target.closest('[data-team-add]')) return;

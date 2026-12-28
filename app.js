@@ -16,7 +16,6 @@
   // מה הגיע בכתובת מהקישור במייל (לפני שהספרייה של הענן מנקה אותה)
   const LINK_HASH = location.hash || '';
   const LINK_ERR = /error_code=|error=/.test(LINK_HASH) ? (/otp_expired|expired/.test(LINK_HASH) ? 'expired' : 'bad') : '';
-  if (/access_token=/.test(LINK_HASH)) sessionStorage.setItem('kobin-from-link', '1');
   if (LINK_ERR) history.replaceState(null, '', location.pathname + location.search);
 
   const THEMES = {
@@ -720,39 +719,66 @@
     return new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = reject; document.head.append(s); });
   }
   function renderLogin() {
-    // כניסה עם סיסמה (נשארים מחוברים גם באפליקציה שבמסך הבית). קישור במייל רק בפעם הראשונה או כששוכחים
-    const lastEmail = localStorage.getItem(STORE_KEY + ':email') || '';
-    root.innerHTML = `<div class="login"><form class="card" data-login>
-      <h1>${esc(BP.name)}</h1><p class="muted">כניסה לבעלים ולעובדים. נכנסים פעם אחת, והמערכת זוכרת אותך.</p>
-      <div class="f"><label for="l-email">המייל שלך</label><input id="l-email" type="email" required dir="ltr" autocomplete="username" value="${esc(lastEmail)}"></div>
-      <div class="f"><label for="l-pass">סיסמה</label><input id="l-pass" type="password" dir="ltr" autocomplete="current-password" minlength="6"></div>
+    // כניסה עם קוד שנשלח למייל, בלי סיסמה (החלטת בני). קישור במייל נשאר רק כגיבוי, אם הקוד לא מגיע
+    const K = { mail: STORE_KEY + ':email', phone: STORE_KEY + ':phone', sent: STORE_KEY + ':code' };
+    const get = k => localStorage.getItem(k) || '';
+    const say = t => { const n = root.querySelector('[data-login-note]'); if (n) n.textContent = t; };
+    const slow = e => e.status === 429 || /rate|limit|seconds/i.test(e.message || '');
+    const send = async () => {
+      const { error } = await sb.rpc('kobin_login_code', { p_mail: get(K.mail), p_phone: get(K.phone) });
+      if (!error) localStorage.setItem(K.sent, Date.now());
+      return !error;
+    };
+    const card = body => { root.innerHTML = `<div class="login"><form class="card" data-login><h1>${esc(BP.name)}</h1>${body}</form></div>`; return root.querySelector('form'); };
+    function details(text = '') {
+      const form = card(`<p class="muted">כניסה לבעלים ולעובדים. נכנסים פעם אחת, והמערכת זוכרת אותך.</p>
+      <div class="f"><label for="l-email">המייל שלך</label><input id="l-email" type="email" required dir="ltr" autocomplete="username" value="${esc(get(K.mail))}"></div>
+      <div class="f"><label for="l-phone">הטלפון שלך</label><input id="l-phone" type="tel" required dir="ltr" autocomplete="tel" value="${esc(get(K.phone))}"></div>
+      <button class="btn btn--primary" type="submit">שלחו לי קוד למייל</button>
+      <p data-login-note role="status" style="font-weight:700">${esc(text)}</p>`);
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const phone = form.querySelector('#l-phone').value.trim(), b = form.querySelector('[type=submit]');
+        if (phone.replace(/\D/g, '').length < 9) { say('מספר הטלפון לא מלא.'); return; }
+        localStorage.setItem(K.mail, form.querySelector('#l-email').value.trim().toLowerCase()); localStorage.setItem(K.phone, phone);
+        b.disabled = true; say('שולח...');
+        if (await send()) code(); else { b.disabled = false; say('לא הצלחנו לשלוח. בדוק את החיבור לאינטרנט ונסה שוב.'); }
+      };
+    }
+    function code() {
+      const form = card(`<p>אם הפרטים נכונים, שלחנו קוד אל<br><b dir="ltr">${esc(get(K.mail))}</b></p>
+      <div class="f"><label for="l-code">הקוד מהמייל</label><input id="l-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required dir="ltr"></div>
       <button class="btn btn--primary" type="submit">כניסה</button>
-      <p class="muted" data-login-note style="font-weight:700">${LINK_ERR === 'expired' ? 'הקישור הזה כבר שומש או שפג תוקפו. כל קישור עובד פעם אחת. בקש קישור חדש למטה.' : LINK_ERR ? 'הקישור לא עבד. בקש קישור חדש למטה.' : ''}</p>
-      <p class="muted" style="margin:14px 0 6px;text-align:center">פעם ראשונה, או ששכחת סיסמה?</p><button class="btn btn--ghost" type="button" data-magic style="width:100%;white-space:normal;height:auto;min-height:48px">שלחו לי קישור כניסה למייל</button>
-      </form></div>`;
-    const form = root.querySelector('[data-login]');
-    const note = root.querySelector('[data-login-note]');
-    const email = () => root.querySelector('#l-email').value.trim().toLowerCase();
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const pass = root.querySelector('#l-pass').value;
-      if (!email()) return;
-      if (!pass) { note.textContent = 'כתוב סיסמה, או לחץ למטה כדי לקבל קישור למייל.'; return; }
-      note.textContent = 'נכנס...';
-      localStorage.setItem(STORE_KEY + ':email', email());
-      const { error } = await sb.auth.signInWithPassword({ email: email(), password: pass });
-      note.textContent = error ? 'הסיסמה לא נכונה. לא נורא: לחץ על הכפתור הירוק למטה, ותיכנס עם קישור מהמייל בלי סיסמה.' : '';
-      if (error) { root.querySelector('[data-magic]').className = 'btn btn--primary'; form.querySelector('[type=submit]').className = 'btn btn--ghost'; }
-    });
-    root.querySelector('[data-magic]').addEventListener('click', async () => {
-      if (!email()) { note.textContent = 'כתוב קודם את המייל שלך.'; return; }
-      localStorage.setItem(STORE_KEY + ':email', email());
-      note.textContent = 'שולח...';
-      const { error } = await sb.auth.signInWithOtp({ email: email(), options: { emailRedirectTo: location.href.split('#')[0] } });
-      note.textContent = !error ? 'שלחנו קישור. פתח את המייל האחרון שהגיע (לא מייל קודם) ולחץ על הקישור פעם אחת. מיד אחרי הכניסה תקבע סיסמה, ומאז תיכנס איתה.'
-        : (error.status === 429 || /rate|limit|seconds/i.test(error.message || '')) ? 'כבר נשלחו כמה קישורים בשעה האחרונה. נסה שוב בעוד כחצי שעה, או חפש במייל קישור שעוד לא לחצת עליו.'
-        : 'לא הצלחנו לשלוח. בדוק את המייל ונסה שוב.';
-    });
+      <p data-login-note role="status" style="font-weight:700"></p>
+      <p class="muted">לא הגיע תוך דקה? בדוק גם בספאם, וודא שהמייל והטלפון נכונים.</p>
+      <button class="btn btn--ghost" type="button" data-again>שליחת קוד חדש</button>
+      <button class="btn btn--ghost" type="button" data-fix>תיקון המייל או הטלפון</button>
+      <button class="lnk" type="button" data-magic>הקוד עדיין לא מגיע? שלחו לי קישור</button>`);
+      const again = form.querySelector('[data-again]');
+      const left = () => { const s = 45 - Math.floor((Date.now() - get(K.sent)) / 1000); again.disabled = s > 0; again.textContent = s > 0 ? `שליחת קוד חדש בעוד ${s} שניות` : 'שליחת קוד חדש'; if (s > 0 && again.isConnected) setTimeout(left, 1000); };
+      left();
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const b = form.querySelector('[type=submit]'), token = form.querySelector('#l-code').value.replace(/\D/g, '');
+        if (token.length < 6) { say('הקוד לא מלא.'); return; }
+        b.disabled = true; say('נכנס...');
+        localStorage.setItem(K.phone + ':new', '1'); // הטלפון נשמר בענן רק אחרי שהקוד התקבל
+        const { error } = await sb.auth.verifyOtp({ email: get(K.mail), token, type: 'email' });
+        if (!error) { localStorage.removeItem(K.sent); return; } // הכניסה עצמה מרעננת את הדף
+        localStorage.removeItem(K.phone + ':new'); b.disabled = false;
+        say(slow(error) ? 'היו יותר מדי ניסיונות. חכה כמה דקות ונסה שוב.' : error.status ? 'הקוד לא נכון או שפג תוקפו. רק הקוד האחרון שנשלח עובד.' : 'אין חיבור לאינטרנט. נסה שוב.');
+      };
+      again.onclick = async () => { again.disabled = true; say('שולח...'); const ok = await send(); form.querySelector('#l-code').value = ''; say(ok ? 'אם הפרטים נכונים, קוד חדש בדרך. הקוד הקודם כבר לא עובד.' : 'לא הצלחנו לשלוח. נסה שוב.'); if (ok) left(); else again.disabled = false; };
+      form.querySelector('[data-fix]').onclick = () => { localStorage.removeItem(K.sent); details(); };
+      form.querySelector('[data-magic]').onclick = async () => {
+        say('שולח...');
+        const { error } = await sb.auth.signInWithOtp({ email: get(K.mail), options: { emailRedirectTo: location.href.split('#')[0] } });
+        say(!error ? 'שלחנו קישור. פתח את המייל האחרון שהגיע ולחץ על הקישור פעם אחת. הקוד הקודם כבר לא עובד.' : slow(error) ? 'כבר נשלחו כמה קישורים בשעה האחרונה. נסה שוב בעוד כחצי שעה.' : 'לא הצלחנו לשלוח. בדוק את המייל ונסה שוב.');
+      };
+    }
+    // מי שיצא למייל להעתיק את הקוד וחזר, ממשיך מאותו מקום
+    if (!LINK_ERR && Date.now() - get(K.sent) < 15 * 60000) code();
+    else details(LINK_ERR ? 'הקישור הזה כבר לא עובד. אפשר להיכנס עם קוד.' : '');
   }
   // Supabase מחזיר בכל בקשה מספר מוגבל של שורות (1,000 כברירת מחדל), בלי להודיע שיש עוד. לכן בודקים כמה יש בסך הכל,
   // ואם לא הכל הגיע, מביאים את הרשומות בחלקים לפי המזהה. תקלה באמצע עוצרת את הטעינה: אף פעם לא מציגים רשימה חלקית
@@ -847,7 +873,8 @@
       ({ data: { session } } = await sb.auth.getSession());
       if (!session) { renderLogin(); sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s) location.reload(); }); return; }
       await loadLive();
-      if (sessionStorage.getItem('kobin-from-link')) { sessionStorage.removeItem('kobin-from-link'); history.replaceState(null, '', '#/settings'); }
+      const nk = STORE_KEY + ':phone';
+      if (localStorage.getItem(nk + ':new')) helpers.rpc('kobin_staff_phone', { p_phone: localStorage.getItem(nk) }).then(() => localStorage.removeItem(nk + ':new')).catch(() => {});
       applyTheme();
       render();
       if (liveNote) toast(liveNote);

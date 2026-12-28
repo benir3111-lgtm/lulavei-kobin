@@ -121,7 +121,8 @@
   const logHtml = r => (r.log || []).filter(x => x.v).length ? `<section class="card set"><h3>תיעוד</h3><ol class="log">${r.log.filter(x => x.v).map(x => `<li><b>${esc(x.v)}</b><span>${esc(when(x.at))}${x.by ? ` · <bdi>${esc(x.by)}</bdi>` : ''}</span></li>`).join('')}</ol></section>` : '';
   const read = row => Object.fromEntries([...row.querySelectorAll('[data-k]')].filter(i => i.type !== 'radio' || i.checked).map(i => [i.dataset.k, i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value.trim()]));
 
-  App.flow = { photos, paths, ready };
+  const HINT = '<p class="muted">הצילום ממלא את הטופס לבד. הקריאה נעשית במכשיר שלך.</p>';
+  App.flow = { photos, paths, ready, HINT };
 
   // ---------- משאית: טופס ----------
   const PLACES = ['רחוב', 'טירת צבי', 'קרית ספר'];
@@ -144,7 +145,7 @@
     return `${h.top(l ? 'עריכת משאית' : 'משאית הגיעה', '', back)}<form class="form" data-load="${esc(v.id || uuid())}" data-old="${l ? 1 : ''}" novalidate>
       <div class="f"><label for="sup">ספק <i>*</i></label><div class="pills sups">${supList().map(n => `<label><input type="radio" name="suppick" value="${esc(n)}" ${l && supplier(l) === n ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div><input placeholder="ספק אחר? כותבים כאן" id="sup" name="sup" list="sups" maxlength="100" autocomplete="off" value="${esc(l ? supplier(l) : '')}"><datalist id="sups">${rows('suppliers').map(s => `<option value="${esc(s.name)}">`).join('')}</datalist></div>
       <div class="f"><label for="driver">מי הנהג</label><input id="driver" name="driver" list="drivers" maxlength="60" autocomplete="off" value="${esc(v.driver || '')}"><datalist id="drivers">${[...new Set(rows('loads').map(x => x.driver).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
-      ${l ? '' : `<div class="f"><span>צילום תעודת משלוח או קבלה</span>${photos('doc', [])}</div>`}
+      ${l ? '' : `<div class="f"><span>צילום תעודת משלוח או קבלה</span>${photos('doc', [])}${HINT}</div>`}
       <div class="f"><span>איפה ממיינים</span>${pills('place', v.place && !PLACES.includes(v.place) ? [...PLACES, v.place] : PLACES, v.place)}</div>
       <div class="f"><label for="docno">מספר תעודה</label><input id="docno" name="docno" dir="ltr" maxlength="50" value="${esc(v.docNo)}"></div>
       ${l ? `<div class="f"><label for="ldate">תאריך</label><input id="ldate" name="ldate" type="date" value="${esc(v.date)}"></div>` : ''}
@@ -186,7 +187,7 @@
     const v = p || { load: params.get('load') || '', code: nextCode() }, back = p ? `#/t/pallets/${esc(p.id)}` : v.load ? `#/t/loads/${esc(v.load)}` : '#/t/pallets';
     const whos = [...new Set([...rows('customers').map(c => c.name), ...rows('pallets').flatMap(x => (x.lines || []).map(l => l.who))].filter(Boolean))];
     return `${h.top(p ? 'עריכת משטח' : 'משטח חדש', '', back)}<form class="form" data-pallet="${esc(p?.id || uuid())}" data-old="${p ? 1 : ''}" novalidate>
-      <div class="f"><span>צילום המשטח</span>${photos('photos', v.photos)}</div>
+      <div class="f"><span>צילום המשטח</span>${photos('photos', v.photos)}${p ? '' : HINT}</div>
       <div class="f"><label for="code">קוד המשטח <i>*</i></label><input id="code" name="code" dir="ltr" maxlength="20" autocapitalize="characters" value="${esc(v.code)}"></div>
       <div class="f"><label for="pload">מאיזו משאית</label><select id="pload" name="pload"><option value="">מעורב או לא ידוע</option>${rows('loads').filter(l => l.status !== 'המיון הסתיים' || l.id === v.load).map(l => `<option value="${esc(l.id)}" ${l.id === v.load ? 'selected' : ''}>${esc(`${l.number} · ${supplier(l)}`)}</option>`).join('')}</select></div>
       <div class="f"><span>מה יש על המשטח</span><p class="muted">שורה לכל סוג. אם הכמות בקרטון שונה, פותחים עוד שורה.</p><div class="rows">${(v.lines?.length ? v.lines : [{}]).map(palRow).join('')}</div><button type="button" class="chip-btn" data-row="pal">${icon('plus')}<span>עוד שורה</span></button></div>
@@ -288,11 +289,25 @@
   });
 
   // ---------- מסלול ההזמנה, בכרטיס של הבעלים ----------
+  const plain = s => String(s || '').toLowerCase().replace(/[^\u05d0-\u05eaa-z0-9]+/g, ' ').trim();
+  const sameName = (a, b) => { a = plain(a); b = plain(b); return a.length > 2 && b.length > 2 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)); };
+  // כמה מההזמנה כבר נמצא על משטחים שמיועדים ללקוח. מה שכבר נשלח, ומה ששייך להזמנות קודמות שלו, יורד קודם
+  App.onPallets = o => {
+    const c = byId('customers', o.customer); if (!c || !['חדשה', 'אושרה', 'באריזה', 'מוכנה'].includes(o.status)) return '';
+    const num0 = x => +(String(x.number).match(/\d+/) || [0])[0], mine = rows('orders').filter(x => x.customer === o.customer && x.id !== o.id && x.status !== 'בוטלה' && (['נשלחה', 'נמסרה'].includes(x.status) || num0(x) < num0(o)));
+    const units = (x, g) => (x.lines || []).filter(l => l.g === g).reduce((a, l) => a + kit.unitsOf(l), 0);
+    const list = [...new Set((o.lines || []).map(l => l.g))].map(g => {
+      const on = rows('pallets').flatMap(p => p.lines || []).filter(l => l.g === g && sameName(l.who, c.name)).reduce((a, l) => a + int(l.n) * int(l.k), 0);
+      return { g, on, need: units(o, g), have: Math.min(units(o, g), Math.max(0, on - mine.reduce((a, x) => a + units(x, g), 0))) };
+    });
+    if (!list.some(x => x.on)) return '';
+    return `<section class="card set"><h3>כבר על משטחים</h3><div class="lines">${list.map(x => `<div class="ln"><b>${esc(kit.gradeName(x.g))}</b><span>${x.have >= x.need ? 'מוכן' : `חסרים ${fmt(x.need - x.have)}`}</span><strong>${fmt(x.have)} / ${fmt(x.need)}</strong></div>`).join('')}</div></section>`;
+  };
   App.track = o => {
     const last = {}; (o.log || []).forEach(x => { last[x.v] = x; });
     if (!last['חדשה'] && o.created_at) last['חדשה'] = { at: o.created_at };
     const steps = ['חדשה', 'אושרה', 'באריזה', 'מוכנה', 'נשלחה', 'נמסרה'], at = steps.indexOf(o.status);
-    return `<section class="card set"><h3>מסלול ההזמנה</h3>${o.status === 'בוטלה' ? '<p class="muted">ההזמנה בוטלה.</p>' : `<ol class="track">${steps.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${s}</b><span>${i <= at && last[s] ? `${esc(when(last[s].at))}${last[s].by ? ` · <bdi>${esc(last[s].by)}</bdi>` : ''}` : ''}</span></li>`).join('')}</ol>`}
+    return `${App.onPallets(o)}${o.docs?.length ? `<section class="card set"><h3>צילום ההזמנה</h3>${photos('order', o.docs, false)}</section>` : ''}<section class="card set"><h3>מסלול ההזמנה</h3>${o.status === 'בוטלה' ? '<p class="muted">ההזמנה בוטלה.</p>' : `<ol class="track">${steps.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${s}</b><span>${i <= at && last[s] ? `${esc(when(last[s].at))}${last[s].by ? ` · <bdi>${esc(last[s].by)}</bdi>` : ''}` : ''}</span></li>`).join('')}</ol>`}
       ${o.shipPhotos?.length ? `<b>צילומי המשלוח</b>${photos('ship', o.shipPhotos, false)}` : ''}
       ${o.received ? `<p><b>הלקוח קיבל</b> <span>${esc(when(o.received.at))}</span>${o.received.note ? `<br>${esc(o.received.note)}` : ''}</p>${o.received.photo ? `<button class="btn btn--ghost btn--sm" data-receipt="${esc(o.id)}">${icon('camera')}<span>התמונה של הלקוח</span></button>` : ''}` : ''}
       ${o.status === 'מוכנה' || o.status === 'נשלחה' ? `<a class="btn ${o.status === 'מוכנה' ? 'btn--primary' : 'btn--ghost'}" href="#/x/ship?o=${encodeURIComponent(o.id)}">${icon('truck')}<span>${o.status === 'מוכנה' ? 'לתיעוד המשלוח' : 'פרטי המשלוח'}</span></a>` : ''}</section>`;

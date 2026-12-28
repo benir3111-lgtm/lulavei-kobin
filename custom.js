@@ -170,6 +170,7 @@
     const all = [...known, ...(v.lines || []).filter(l => !l.x).map(l => l.g).filter(g => !known.includes(g))];
     return `${h.top(o ? 'עריכת הזמנה' : 'הזמנה חדשה', '', back)}
       <form class="form" data-order="${o ? esc(o.id) : ''}" novalidate>
+        ${App.flow ? `<div class="f"><span>צילום הזמנה או רשימה</span>${App.flow.photos('order', o?.docs)}${App.flow.HINT}</div>` : ''}
         ${h.fieldHtml(F('customer'), v.customer)}
         <a class="chip-btn" style="justify-self:start" href="#/t/customers/new">${icon('plus')}<span>לקוח חדש</span></a>${o ? '' : '<div data-past></div>'}
         <div class="f"><span>כמות מכל רמה</span><div class="card grid-lines">
@@ -230,10 +231,12 @@
     const used = lines.map(x => x.l).filter(l => l.c || l.u);
     const val = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim();
     const ship = val('ship');
+    if (App.flow && !App.flow.ready(form)) return;
     if (!customer) return h.toast('צריך לבחור לקוח');
     if (!used.length) return h.toast('צריך למלא כמות לפחות בשורה אחת');
     if (isShabbat(ship)) return h.toast('התאריך יוצא בשבת. בחר יום אחר');
     const row = { ...(old || { number: nextNumber(), status: 'חדשה' }), customer, currency, lines: used, ship, delivery: form.querySelector('[name=delivery]:checked')?.value || '', tracking: val('tracking'), packNote: val('packNote'), notes: val('notes') };
+    const docs = App.flow?.paths(form, 'order') || []; if (docs.length || old?.docs) row.docs = docs;
     delete row._sample;
     saving = true;
     try { const s = await h.save('orders', row); location.hash = `#/t/orders/${s.id}`; setTimeout(() => h.toast(old ? 'השינויים נשמרו' : `${s.number} נוספה`), 30); }

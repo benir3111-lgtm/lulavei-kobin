@@ -498,3 +498,6 @@ a.item[href^="#/t/orders/"] { -webkit-touch-callout: none; -webkit-user-select: 
 .grp .item { border-inline-start: 6px solid var(--g); } .grp .item__av { background: var(--g); color: #fff; } .grp .item__main b { font-weight: 800; }
 .chip-btn.grp-chip { border: 2px solid var(--g); color: var(--g); font-weight: 900; } .chip-btn.grp-chip em, .chip-btn.grp-chip .en { color: inherit; opacity: 1; } .chip-btn.grp-chip.on { background: var(--g); color: #fff; }
 .grp .section__head .en { display: block; margin: 0; font-size: 14px; }
+
+.scan { margin-top: 10px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 6px; } .scan h4 { margin: 0; font-size: 17px; } .scan p { margin: 0; } .scan.ok { border-color: var(--accent); } .scan__c { color: var(--muted); } .scan__w { background: #ffe2bd; color: #6b3a00; border-radius: 12px; padding: 8px 12px; font-weight: 700; } .scan summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; } .scan pre { white-space: pre-wrap; font: inherit; margin: 0; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
+input.got, select.got, .row.got, .gl.got { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 12px; }

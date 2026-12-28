@@ -124,6 +124,7 @@
   App.flow = { photos, paths, ready };
 
   // ---------- משאית: טופס ----------
+  const PLACES = ['רחוב', 'טירת צבי', 'קרית ספר'];
   const LEN = [['רגיל', 'רגיל'], ['ארוך', 'ארוך']];
   // נשמר בענן כ"ישן", מוצג "מוקדם"
   const stateName = s => s === 'ישן' ? 'מוקדם' : s || '';
@@ -139,7 +140,7 @@
     return `${h.top(l ? 'עריכת משאית' : 'משאית הגיעה', '', back)}<form class="form" data-load="${esc(v.id || uuid())}" data-old="${l ? 1 : ''}" novalidate>
       <div class="f"><label for="sup">ספק <i>*</i></label><input id="sup" name="sup" list="sups" maxlength="100" autocomplete="off" value="${esc(l ? supplier(l) : '')}"><datalist id="sups">${rows('suppliers').map(s => `<option value="${esc(s.name)}">`).join('')}</datalist></div>
       ${l ? '' : `<div class="f"><span>צילום תעודת משלוח או קבלה</span>${photos('doc', [])}</div>`}
-      <div class="f"><span>איפה ממיינים</span>${pills('place', ['בשטח', 'אצלנו'], v.place || 'אצלנו')}</div>
+      <div class="f"><span>איפה ממיינים</span>${pills('place', v.place && !PLACES.includes(v.place) ? [...PLACES, v.place] : PLACES, v.place)}</div>
       <div class="f"><label for="docno">מספר תעודה</label><input id="docno" name="docno" dir="ltr" maxlength="50" value="${esc(v.docNo)}"></div>
       ${l ? `<div class="f"><label for="ldate">תאריך</label><input id="ldate" name="ldate" type="date" value="${esc(v.date)}"></div>` : ''}
       <div class="f"><span>מה הגיע</span><div class="rows">${items.map(i => itemRow(i, v.prices?.[i.id])).join('')}</div><button type="button" class="chip-btn" data-row="item">${icon('plus')}<span>עוד שורה</span></button><p class="muted" data-sum></p></div>
@@ -148,7 +149,7 @@
 
   // ---------- משאית: כרטיס ----------
   App.over['loads/detail'] = l => {
-    const ps = rows('pallets').filter(p => p.load === l.id), done = l.status === 'המיון הסתיים', field = l.place === 'בשטח' || l.before?.length || l.taken?.length;
+    const ps = rows('pallets').filter(p => p.load === l.id), done = l.status === 'המיון הסתיים', field = PLACES.includes(l.place) || l.place === 'בשטח' || l.before?.length || l.taken?.length;
     const cost = (l.items || []).reduce((a, i) => a + (int(i.qty) - int(i.ret)) * num(l.prices?.[i.id]), 0);
     const by = {}; ps.forEach(p => (p.lines || []).forEach(x => { const k = typeName(x); by[k] = (by[k] || 0) + int(x.n) * int(x.k); }));
     const pct = n => l.net ? ` (${Math.round(n / l.net * 1000) / 10}%)` : '';
@@ -365,6 +366,7 @@
     const d = form.dataset; let go, act, msg;
     if (d.load) {
       if (!val('sup')) return h.toast('צריך לכתוב מי הספק');
+      if (!pick('place')) return h.toast('בוחרים איפה ממיינים');
       const items = [], prices = {};
       for (const r of form.querySelectorAll('[data-item]')) { const v = read(r); if (!int(v.qty)) { if (v.plot || v.prod) return h.toast(`חסרה כמות: ${v.plot || v.prod}`); continue; } items.push({ id: r.dataset.item, plot: v.plot, len: v.len, cut: v.cut, qty: int(v.qty), ret: 0, prod: v.prod || '', g: rows('grades').find(g => g.name === v.prod)?.id || '', state: v.state || '', sorted: !!v.sorted, packed: !!v.packed }); if (v.price) prices[r.dataset.item] = num(v.price); }
       const doc = paths(form, 'doc');

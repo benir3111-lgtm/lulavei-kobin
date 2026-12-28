@@ -13,8 +13,8 @@ window.BLUEPRINT = {
   styleAccents: { 'bold-dark': '#EDCE46', 'soft-air': '#9B2111' },
   cover: '',
   roles: [
-    { id: 'owner', label: 'בעלי העסק', can: 'רואים ועורכים הכל, כולל מחירים, תשלומים וחובות' },
-    { id: 'member', label: 'עובד', can: 'מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וחובות' },
+    { id: 'owner', label: 'בעלי העסק', can: 'רואים ועורכים הכל, כולל מחירים, תשלומים וגביה' },
+    { id: 'member', label: 'עובד', can: 'מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וגביה' },
     { id: 'dealer', label: 'סוחר', can: 'כותב מייל וטלפון, מזמין ורואה רק את ההזמנות שלו. בלי מחירים' }
   ],
   tables: [
@@ -152,7 +152,7 @@ window.BLUEPRINT = {
     { href: '#/x/got', icon: 'check', label: 'אישור קבלת משלוח', key: 'x-got' },
     { href: '#/x/stock', icon: 'chart', label: 'מלאי', key: 'x-stock' },
     { href: '#/t/customers', icon: 'users', label: 'לקוחות', key: 'customers', wide: true },
-    { href: '#/x/debts', icon: 'wallet', label: 'חובות', key: 'x-debts', wide: true },
+    { href: '#/x/debts', icon: 'wallet', label: 'גביה ותשלום', key: 'x-debts', wide: true },
     { href: '#/more', icon: 'structure', label: 'עוד', key: 'more' },
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
@@ -161,7 +161,7 @@ window.BLUEPRINT = {
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
     { view: 'summary', label: 'סיכום והורדה לאקסל', icon: 'chart', sub: 'הוזמן, נשלח ושאר: יומי, שבועי וכללי' },
     { view: 'pack', label: 'אריזה', icon: 'box', sub: 'מה אורזים עכשיו, לפי תאריך היציאה' },
-    { view: 'debts', label: 'חובות', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },
+    { view: 'debts', label: 'גביה ותשלום', icon: 'wallet', sub: 'מי עוד חייב וכמה, עם תזכורת מוכנה' },
     { view: 'links', label: 'קישור לסוחרים', icon: 'chat', sub: 'הטופס שבו סוחר מזמין לבד' },
     { view: 'trash', label: 'דברים שנמחקו', icon: 'trash', sub: 'כל מה שנמחק, עם אפשרות לשחזר' },
     { href: '#/settings', label: 'הגדרות', icon: 'settings', sub: 'שם, צבע, ייצוא לאקסל וצוות' }

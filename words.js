@@ -1,7 +1,7 @@
 // שתי שפות יחד: ליד כל מילה בעברית מופיעה האנגלית שלה. מוסיפים כאן מילה, והיא מופיעה בכל המסכים.
 window.KOBIN_EN = {
   'מערכת הזמנות של לולבי קובין': 'Kobin Lulavim · Order System', 'הלולב שגדולי הדור מברכים עליו': 'The lulav blessed by the leaders of the generation',
-  'בית': 'Home', 'הזמנות': 'Orders', 'אריזה': 'Packing', 'מלאי': 'Stock', 'לקוחות': 'Customers', 'חובות': 'Balances', 'עוד': 'More', 'הגדרות': 'Settings',
+  'בית': 'Home', 'הזמנות': 'Orders', 'אריזה': 'Packing', 'מלאי': 'Stock', 'לקוחות': 'Customers', 'גביה ותשלום': 'Payments due', 'עוד': 'More', 'הגדרות': 'Settings',
   'תשלומים': 'Payments', 'כניסת סחורה': 'Stock in', 'רמות ומלאי': 'Grades', 'קישור לסוחרים': 'Order link',
   'הזמנה': 'Order', 'לקוח': 'Customer', 'תשלום': 'Payment', 'רמה': 'Grade',
   'הזמנה חדשה': 'New order', 'לקוח חדש': 'New customer', 'תשלום חדש': 'New payment', 'רמה חדשה': 'New grade', 'כניסת סחורה חדשה': 'New stock in',

@@ -332,7 +332,7 @@
   // ---------- חובות ----------
   App.view('debts', () => {
     const list = debts();
-    return `${h.top('חובות')}<div class="kpis one"><div class="kpi"><b>${App.kpiDebt()}</b><span>נשאר לגבות</span></div></div>
+    return `${h.top('גביה ותשלום')}<div class="kpis one"><div class="kpi"><b>${App.kpiDebt()}</b><span>נשאר לגבות</span></div></div>
       <p class="muted" style="margin-top:12px">רק הזמנות שאושרו. כל מטבע מחושב לחוד.</p>
       <div class="list">${list.map(({ c, owes }) => {
         const eng = c.lang === 'אנגלית', sums = owes.map(([k, v]) => money(v, k)).join(' + '), who = c.contact || c.name;
@@ -354,7 +354,7 @@
   const localNote = '<p class="demo-note">הטופס עובד כרגע רק במחשב הזה. אפשר לשלוח אותו לסוחרים אחרי שהמערכת עולה לאינטרנט.</p>';
   const shareBtns = (t, c) => { const text = c?.lang === 'אנגלית' ? `Hello, order your lulavim here. Sign in with your email and phone number:\n${linkOf(t)}\nKobin Lulavim` : `שלום, כאן מזמינים לולבים. נכנסים עם המייל ומספר הטלפון:\n${linkOf(t)}\nלולבי קובין`; return `<button class="btn btn--ghost btn--sm" data-act="copy" data-v="${esc(linkOf(t))}"><span>העתקה</span></button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/${c?.phone ? h.intl(c.phone) : ''}?text=${encodeURIComponent(text)}">${icon('chat')}<span>וואטסאפ</span></a>`; };
   App.view('links', () => {
-    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">פתוח לכל אחד. נכנסים עם מייל וטלפון ומזמינים. כל הזמנה מחכה לאישור שלך, ועד אז היא לא נחשבת במלאי ובחובות.</p>
+    return `${h.top('קישור לסוחרים', '', '#/more')}<section class="card set"><h3>קישור כללי</h3><p class="muted">פתוח לכל אחד. נכנסים עם מייל וטלפון ומזמינים. כל הזמנה מחכה לאישור שלך, ועד אז היא לא נחשבת במלאי ובגביה.</p>
       <div class="wa"><a class="btn btn--primary btn--sm" href="${linkOf('')}" target="_blank" rel="noopener">${icon('file')}<span>פתיחת הטופס</span></a>${local ? '' : shareBtns('')}</div></section>
       <section class="card set"><h3>קישור אישי</h3><p class="muted">רק ללקוח שכבר רשום אצלך בלי מייל. יוצרים את הקישור בתוך הכרטיס שלו, וההזמנות נרשמות אצלו.</p><a class="btn btn--ghost" href="#/t/customers"><span>לקוחות</span></a></section>`;
   });
@@ -363,7 +363,7 @@
   const pwCard = '<h3>הטלפון לכניסה</h3><p class="muted">נכנסים עם המייל, הטלפון הזה וקוד שמגיע למייל. החלפת מספר? מעדכנים כאן.</p><form data-pw class="wa"><input type="tel" autocomplete="tel" required dir="ltr" placeholder="050-0000000" aria-label="הטלפון לכניסה" class="pw"><button class="btn btn--primary btn--sm">שמירה</button></form>';
   App.settingsExtra = () => local
     ? '<button class="btn btn--ghost" data-act="packer">לראות את המערכת כמו עובד</button>'
-    : pwCard + '<h3>צוות</h3><p class="muted">בעלים רואה הכל. עובד מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וחובות.</p><div data-team></div><form data-team-add class="form"><div class="f"><label for="tm">המייל של איש הצוות</label><input id="tm" type="email" dir="ltr" required></div><div class="wa"><button class="btn btn--primary btn--sm" value="member">הוספת עובד</button><button class="btn btn--ghost btn--sm" value="owner">הוספת בעלים</button></div></form>';
+    : pwCard + '<h3>צוות</h3><p class="muted">בעלים רואה הכל. עובד מקבל משאיות, מצלם, רושם משטחים, אורז ושולח. בלי מחירים וגביה.</p><div data-team></div><form data-team-add class="form"><div class="f"><label for="tm">המייל של איש הצוות</label><input id="tm" type="email" dir="ltr" required></div><div class="wa"><button class="btn btn--primary btn--sm" value="member">הוספת עובד</button><button class="btn btn--ghost btn--sm" value="owner">הוספת בעלים</button></div></form>';
   async function drawTeam() {
     const box = root.querySelector('[data-team]:empty');
     if (!box || !h.sb) return;

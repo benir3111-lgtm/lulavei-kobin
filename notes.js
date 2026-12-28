@@ -13,26 +13,26 @@
   const dayText = iso => { const d = day(iso), now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1); return d === day(now) ? 'היום' : d === day(y) ? 'אתמול' : new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); };
   let draft = '', open = '', naming = false, busy = false, limit = 200;
 
-  const bubble = n => { const mine = n.by === me(), id = esc(n.id); return `<div class="wa__m${mine ? ' mine' : ''}" data-note="${id}"><div class="wa__b"${mine ? ` role="button" tabindex="0" aria-expanded="${open === n.id}"` : ''}><b class="wa__n" style="color:${ink(n)}">${esc(n.name || 'בלי שם')}</b><p dir="auto">${esc(n.text)}</p><time datetime="${esc(n.created_at)}">${time(n.created_at)}</time></div>${mine && open === n.id ? `<button type="button" class="btn btn--ghost btn--sm" data-note-del="${id}">${icon('trash')}<span>מחיקת ההערה</span></button>` : ''}</div>`; };
+  const bubble = n => { const mine = n.by === me(), id = esc(n.id); return `<div class="chat__m${mine ? ' mine' : ''}" data-note="${id}"><div class="chat__b"${mine ? ` role="button" tabindex="0" aria-expanded="${open === n.id}"` : ''}><b class="chat__n" style="color:${ink(n)}">${esc(n.name || 'בלי שם')}</b><p dir="auto">${esc(n.text)}</p><time datetime="${esc(n.created_at)}">${time(n.created_at)}</time></div>${mine && open === n.id ? `<button type="button" class="btn btn--ghost btn--sm" data-note-del="${id}">${icon('trash')}<span>מחיקת ההערה</span></button>` : ''}</div>`; };
   function talk() {
     const all = list(), l = all.slice(-limit); let last = '';
-    if (!l.length) return '<p class="wa__day wa__none">עוד אין הערות. כתוב את הראשונה, וכל המנהלים יראו אותה.</p>';
-    return (all.length > l.length ? '<button type="button" class="wa__day wa__old" data-note-old>הערות ישנות יותר</button>' : '') + l.map(n => { const d = day(n.created_at), head = d === last ? '' : `<p class="wa__day">${esc(dayText(n.created_at))}</p>`; last = d; return head + bubble(n); }).join('');
+    if (!l.length) return '<p class="chat__day chat__none">עוד אין הערות. כתוב את הראשונה, וכל המנהלים יראו אותה.</p>';
+    return (all.length > l.length ? '<button type="button" class="chat__day chat__old" data-note-old>הערות ישנות יותר</button>' : '') + l.map(n => { const d = day(n.created_at), head = d === last ? '' : `<p class="chat__day">${esc(dayText(n.created_at))}</p>`; last = d; return head + bubble(n); }).join('');
   }
   const who = () => [...new Set(new Map(list().map(n => [n.by, n.name])).values())].filter(Boolean).join(', ') || 'קבוצת המנהלים';
-  const foot = () => naming || !myName() ? `<form class="wa__name" data-note-name><label for="wa-name">איך קוראים לך? השם יופיע ליד כל הערה שלך</label><div><input id="wa-name" maxlength="30" autocomplete="name" value="${esc(myName())}"><button class="btn btn--primary" type="submit"><span>אישור</span></button></div></form>`
-    : `<form class="wa__send" data-note-form><textarea rows="1" maxlength="2000" aria-label="הערה חדשה" placeholder="כתיבת הערה">${esc(draft)}</textarea><button type="submit" aria-label="שליחה"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M22 3 2 10.6v2.1l12 1.3v.1L2 15.4 4.5 21z" transform="rotate(8 12 12)"/></svg></button></form>`;
+  const foot = () => naming || !myName() ? `<form class="chat__name" data-note-name><label for="chat-name">איך קוראים לך? השם יופיע ליד כל הערה שלך</label><div><input id="chat-name" maxlength="30" autocomplete="name" value="${esc(myName())}"><button class="btn btn--primary" type="submit"><span>אישור</span></button></div></form>`
+    : `<form class="chat__send" data-note-form><textarea rows="1" maxlength="2000" aria-label="הערה חדשה" placeholder="כתיבת הערה">${esc(draft)}</textarea><button type="submit" aria-label="שליחה"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M22 3 2 10.6v2.1l12 1.3v.1L2 15.4 4.5 21z" transform="rotate(8 12 12)"/></svg></button></form>`;
   const saw = () => { const l = list(); if (l.length) put(SEEN, l[l.length - 1].created_at); };
   const down = () => scrollTo(0, document.documentElement.scrollHeight), low = () => scrollY + innerHeight > document.documentElement.scrollHeight - 120;
   const grow = t => { if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px'; };
-  App.view('notes', () => `<div class="wa">${h.top('הערות', who(), '#/more')}<div class="wa__me">${myName() ? `<button type="button" data-note-rename class="no-en">אתה כותב בשם <b>${esc(myName())}</b> · שינוי</button>` : ''}</div><div class="wa__talk no-en" role="log" aria-label="הערות">${talk()}</div><div class="wa__foot">${foot()}</div></div>`);
+  App.view('notes', () => `<div class="chat">${h.top('הערות', who(), '#/more')}<div class="chat__me">${myName() ? `<button type="button" data-note-rename class="no-en">אתה כותב בשם <b>${esc(myName())}</b> · שינוי</button>` : ''}</div><div class="chat__talk no-en" role="log" aria-label="הערות">${talk()}</div><div class="chat__foot">${foot()}</div></div>`);
   const redraw = (part, html) => { const e = root.querySelector(part); if (e) e.innerHTML = html; };
-  const drawTalk = stick => { const at = stick ?? low(); redraw('.wa__talk', talk()); const s = root.querySelector('.wa .top small'); if (s) s.textContent = who(); if (at) down(); saw(); };
+  const drawTalk = stick => { const at = stick ?? low(); redraw('.chat__talk', talk()); const s = root.querySelector('.chat .top small'); if (s) s.textContent = who(); if (at) down(); saw(); };
 
   // כניסה למסך: יורדים להערה האחרונה. רענון של המסך עצמו לא מזיז
   let inside = false;
   const after = App.after;
-  App.after = el => { after?.(el); const on = !!el.querySelector('.wa'); if (on) { grow(el.querySelector('.wa__send textarea')); saw(); if (!inside) { limit = 200; open = ''; setTimeout(down, 0); } } inside = on; };
+  App.after = el => { after?.(el); const on = !!el.querySelector('.chat'); if (on) { grow(el.querySelector('.chat__send textarea')); saw(); if (!inside) { limit = 200; open = ''; setTimeout(down, 0); } } inside = on; };
 
   // בזמן שהמסך פתוח בודקים כל כמה שניות אם מישהו כתב, גם באמצע הקלדה
   let polling = false;
@@ -51,28 +51,28 @@
   setInterval(poll, 6000);
 
   async function send() {
-    const box = root.querySelector('.wa__send textarea'), text = (box?.value || '').trim(); if (!text || busy) return;
-    busy = true; const b = root.querySelector('.wa__send button'); b.disabled = true;
+    const box = root.querySelector('.chat__send textarea'), text = (box?.value || '').trim(); if (!text || busy) return;
+    busy = true; const b = root.querySelector('.chat__send button'); b.disabled = true;
     try { await h.save('notes', { text, name: myName(), by: me() }); draft = ''; box.value = ''; grow(box); drawTalk(true); }
     catch { h.toast('ההערה לא נשלחה. בדוק שיש קליטה ונסה שוב'); } finally { busy = false; b.disabled = false; box.focus(); }
   }
   root.addEventListener('submit', e => {
     if (e.target.matches('[data-note-form]')) { e.preventDefault(); send(); }
-    if (e.target.matches('[data-note-name]')) { e.preventDefault(); const v = e.target.querySelector('input').value.trim(); if (!v) return h.toast('צריך לכתוב שם'); put(KEY, v); naming = false; h.render(); down(); root.querySelector('.wa__send textarea')?.focus(); }
+    if (e.target.matches('[data-note-name]')) { e.preventDefault(); const v = e.target.querySelector('input').value.trim(); if (!v) return h.toast('צריך לכתוב שם'); put(KEY, v); naming = false; h.render(); down(); root.querySelector('.chat__send textarea')?.focus(); }
   });
-  root.addEventListener('input', e => { if (e.target.closest('.wa__send')) { draft = e.target.value; grow(e.target); } });
-  const toggle = el => { const id = el.closest('[data-note]').dataset.note, at = low(); open = open === id ? '' : id; redraw('.wa__talk', talk()); if (at) down(); root.querySelector(`[data-note="${CSS.escape(id)}"] .wa__b`)?.focus({ preventScroll: true }); };
+  root.addEventListener('input', e => { if (e.target.closest('.chat__send')) { draft = e.target.value; grow(e.target); } });
+  const toggle = el => { const id = el.closest('[data-note]').dataset.note, at = low(); open = open === id ? '' : id; redraw('.chat__talk', talk()); if (at) down(); root.querySelector(`[data-note="${CSS.escape(id)}"] .chat__b`)?.focus({ preventScroll: true }); };
   root.addEventListener('keydown', e => {
-    if (e.target.closest('.wa__send') && e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); }
-    if (e.target.matches('.mine .wa__b') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(e.target); }
+    if (e.target.closest('.chat__send') && e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); }
+    if (e.target.matches('.mine .chat__b') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(e.target); }
   });
   root.addEventListener('click', async e => {
-    if (!e.target.closest('.wa')) return;
-    if (e.target.closest('[data-note-rename]')) { naming = true; h.render(); down(); root.querySelector('#wa-name')?.focus(); return; }
-    if (e.target.closest('[data-note-old]')) { const t = document.documentElement.scrollHeight - scrollY; limit += 200; redraw('.wa__talk', talk()); scrollTo(0, document.documentElement.scrollHeight - t); return; }
+    if (!e.target.closest('.chat')) return;
+    if (e.target.closest('[data-note-rename]')) { naming = true; h.render(); down(); root.querySelector('#chat-name')?.focus(); return; }
+    if (e.target.closest('[data-note-old]')) { const t = document.documentElement.scrollHeight - scrollY; limit += 200; redraw('.chat__talk', talk()); scrollTo(0, document.documentElement.scrollHeight - t); return; }
     const d = e.target.closest('[data-note-del]');
     if (d && !busy) { busy = true; try { await h.remove('notes', d.dataset.noteDel); open = ''; drawTalk(); h.toast('ההערה נמחקה. אפשר לשחזר ב"דברים שנמחקו"'); } catch { h.toast('המחיקה לא הצליחה. נסה שוב'); } finally { busy = false; } return; }
-    const m = e.target.closest('.mine .wa__b'); if (m && !String(getSelection())) toggle(m);
+    const m = e.target.closest('.mine .chat__b'); if (m && !String(getSelection())) toggle(m);
   });
 
   // ב"עוד": כמה הערות חדשות, ומה נכתב אחרון

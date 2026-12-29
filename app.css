@@ -375,22 +375,16 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .login .code { text-align: center; font-size: 26px; font-weight: 700; letter-spacing: 4px; } .login .lnk { border: 0; background: none; min-height: 44px; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .demo-note { margin-top: 14px; padding: 10px 14px; border-radius: var(--radius); font-size: 13.5px; background: color-mix(in srgb, var(--c-yellow) 16%, transparent); }
 
-/* ---------- מחשב: ניווט בצד ---------- */
+/* ---------- מחשב: אותו סרגל למטה כמו בטלפון, והתוכן במרכז ---------- */
 @media (min-width: 960px) {
-  .app { max-width: 1060px; padding: 0 32px 60px; margin-right: 260px; margin-left: auto; }
-  .nav, [data-theme="bold-dark"] .nav, [data-theme="soft-air"] .nav, [data-theme="photo-immersive"] .nav {
-    top: 16px; bottom: 16px; right: 16px; left: auto; width: 220px; max-width: none; margin: 0;
-    flex-direction: column; justify-content: flex-start; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg);
-  }
-  .nav a, [data-theme="bold-dark"] .nav a, [data-theme="soft-air"] .nav a, [data-theme="photo-immersive"] .nav a { display: flex; grid-template-columns: none; place-content: initial; align-items: center; gap: 12px; height: 48px; padding: 0 14px; font-size: 15px; border-radius: 14px; }
-  .nav a span, [data-theme="bold-dark"] .nav a span, [data-theme="soft-air"] .nav a span, [data-theme="photo-immersive"] .nav a span { display: inline; }
-  .fab { bottom: 28px !important; left: 32px; }
+  .app { max-width: 1060px; padding-inline: 32px; }
+  .fab { left: max(32px, calc((100vw - 996px) / 2)); }
   .kpis { grid-template-columns: repeat(4, 1fr); }
   .kpi:first-child { grid-column: auto; }
   .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .col { width: 300px; }
-  .savebar { right: 260px; }
-  .toast { bottom: 28px; }
+  .savebar { padding-inline: max(32px, calc((100vw - 996px) / 2)); }
+
   .cover { margin: 0; border-radius: var(--radius-lg); }
 }
 
@@ -437,13 +431,14 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: var(--head-weight); lin
 .slip { padding: 24px; background: #fff; color: #000; border: 1px solid var(--line); display: grid; gap: 18px; }
 .slip header { display: flex; justify-content: space-between; border-bottom: 3px solid var(--accent); padding-bottom: 12px; } .slip small { display: block; }
 .slip table { width: 100%; border-collapse: collapse; } .slip th, .slip td { border: 1px solid #999; padding: 9px 6px; text-align: center; font-size: 14px; }
-@media (max-width: 959px) { .nav .wide { display: none; } .nav { gap: 0; padding-inline: 4px; } .nav a { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 11px; align-content: start; } .fab { bottom: calc(124px + env(safe-area-inset-bottom)); } .app { padding-bottom: calc(196px + env(safe-area-inset-bottom)); } .nav a .en { font-size: 9px; } }
+.nav .wide { display: none; } .nav { gap: 0; padding-inline: 4px; } .nav a { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 11px; align-content: start; } .fab { bottom: calc(124px + env(safe-area-inset-bottom)); } .app { padding-bottom: calc(196px + env(safe-area-inset-bottom)); } .nav a .en { font-size: 9px; }
+@media (min-width: 960px) { .nav { justify-content: center; } .nav a { flex: 0 1 124px; font-size: 14px; border-radius: 16px; } .nav a .en { font-size: 11px; } .nav a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); } }
 .shipnow { margin-top: 8px; } .shipnow { grid-template-columns: minmax(0, 1fr); } .shipnow fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border: 0; padding: 0; margin: 12px 0 0; min-width: 0; } .shipnow fieldset:disabled { opacity: .5; } .shipnow fieldset:disabled * { pointer-events: none; }
 .sort__h { display: block; color: inherit; text-decoration: none; } .sort__h b { display: block; font-size: 19px; } .sort__h span { color: var(--muted); }
 .sort__bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 12px; } .sort__bar i { display: block; height: 100%; background: var(--accent); }
 .sort p { margin-top: 8px; font-weight: 700; } .sort .btn-row { margin-top: 12px; flex-wrap: wrap; } .sort .btn { flex: 1 1 100%; }
 .sort { min-width: 0; } .section > .chip-btn { margin-top: 12px; }
-@media (min-width: 960px) { .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a .en { display: inline; margin-inline-start: 6px; } .nav a { text-align: right; } .app--packer { margin: 0 auto; } }
+@media (min-width: 960px) { .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media print { .nav, .top, .no-print, .toast { display: none !important; } .app { padding: 0; margin: 0; max-width: none; } .slip { border: 0; } html, body { background: #fff; } }
 .top__title h1 .en, .stock header + p .en { display: block; margin: 0; line-height: 1.2; }
 .stock header + p { justify-self: end; margin-top: -6px; }
@@ -503,7 +498,7 @@ a.item[href^="#/t/orders/"] { -webkit-touch-callout: none; -webkit-user-select: 
 input.got, select.got, .row.got, .gl.got { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 12px; }
 
 /* הערות, כמו קבוצה */
-.app:has(.chat) { padding-bottom: 0; } @media (max-width: 959px) { .app:has(.chat) ~ .nav { display: none; } } .app:has(.chat) ~ .toast { bottom: 96px; }
+.app:has(.chat) { padding-bottom: 0; } .app:has(.chat) ~ .nav { display: none; } .app:has(.chat) ~ .toast { bottom: 96px; }
 .chat { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0 -16px; background: #efe7dd radial-gradient(#d9cdbd 1.2px, transparent 1.4px) 0 0 / 22px 22px; color: #111b21; }
 .chat .top { margin: 0; padding: 8px 12px; background: #176634; color: #fff; } .chat .top__title small { color: #e3f1e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chat .top .icon-btn { background: transparent; color: #fff; box-shadow: none; }
 .chat__me { text-align: center; padding-top: 10px; } .chat__me button { min-height: 44px; border: 0; background: none; color: #3b4a54; font: inherit; font-size: 14px; cursor: pointer; }

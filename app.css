@@ -540,5 +540,10 @@ input.got, select.got, .row.got, .gl.got { outline: 2px solid var(--accent); out
 .plotgrid { display: grid; gap: 14px; margin-top: 14px; } .plotgrid .plot { margin: 0; min-width: 0; align-content: start; gap: 10px; }
 .plotw { overflow-x: auto; min-width: 0; } .plotw .sumt { width: 100%; } .plotw .sumt th, .plotw .sumt td { padding: 9px 5px; text-align: center; white-space: nowrap; font-size: 15px; } .plotw .sumt thead small { white-space: normal; font-size: 12px; line-height: 1.2; }
 .plotw .sumt tr > :first-child { position: sticky; right: 0; background: var(--surface); text-align: start; } .plotw .sumt th a { display: inline-block; padding: 6px 0; font-weight: 700; color: var(--accent); text-decoration: underline; }
-.plotw .sumt tr.all > * { border-top: 2px solid var(--accent); } .plotw .sumt tr.lo > * { color: var(--muted); border-bottom: 0; }
+:is(.plotw, .plottop) .exp { --ink: #1D4ED8; --tint: #E4ECFD; } :is(.plotw, .plottop) .bad { --ink: #B42318; --tint: #FDE8E5; } :is(.plotw, .plottop) .good { --ink: #146C34; --tint: #DFF3E5; }
+/* צפי בכחול, לרעה באדום, לטובה בירוק: תווית בצבע מלא ומספרים מודגשים */
+.plotw .sumt tr:is(.exp, .bad, .good) > * { color: var(--ink); background: var(--tint); border-bottom: 4px solid var(--surface); font-size: 16px; font-weight: 800; }
+.plotw .sumt tr:is(.exp, .bad, .good) > :first-child { background: var(--ink); color: #fff; padding-inline: 10px 8px; border-radius: 0 12px 16px 0; } .plotw .sumt tr:is(.exp, .bad, .good) > :first-child .en { color: #fff; opacity: 1; } .plotw .sumt tr:is(.exp, .bad, .good) > :last-child { border-radius: 12px 0 0 16px; font-weight: 900; }
+.plottop .kpis .kpi:is(.exp, .bad, .good) { background: var(--ink); } .plottop .kpis .kpi:is(.exp, .bad, .good) :is(b, span, .en) { color: #fff; opacity: 1; }
+@media (min-width: 960px) { .plotw .sumt tr:is(.exp, .bad, .good) > * { font-size: 18px; } .plotw .sumt tr:has(> :nth-child(7)) > * { font-size: 15px !important; padding-inline: 3px; } }
 @media (min-width: 960px) { .plotgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

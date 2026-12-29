@@ -25,12 +25,12 @@
   const plan = () => { const s = st(); return s.plan || (s.plan = { rows: [{ f: 'd', t: '', n: '', c: '' }, { f: 'u', t: '', n: '', c: '' }], who: [{ t: '', c: '' }], len: '', a: '', b: '' }); };
   const sums = f => plan().rows.filter(r => !f || r.f === f).reduce((a, r) => [a[0] + Math.floor(num(r.n)), a[1] + Math.floor(num(r.n)) * Math.floor(num(r.c))], [0, 0]);
   const pin = (path, label, v, text) => `<label class="mini"><span>${label}</span><input data-plan="${path}" ${text ? 'maxlength="60"' : 'inputmode="decimal" dir="ltr" maxlength="6"'} autocomplete="off" value="${esc(v ?? '')}"></label>`;
-  const cut = (list, i) => `<button type="button" class="btn btn--ghost btn--sm" data-plan-cut="${list}.${i}">הסרה</button>`;
-  const floorCard = (f, title) => `<section class="card set"><h3>${title}</h3>${plan().rows.map((r, i) => r.f !== f ? '' : `<div class="planrow f">${pin(`rows.${i}.t`, 'איזה משטח', r.t, 1)}<div class="r2">${pin(`rows.${i}.n`, 'כמה משטחים', r.n)}${pin(`rows.${i}.c`, 'קרטונים על משטח', r.c)}</div>${cut('rows', i)}</div>`).join('')}
+  const cut = (list, i) => `<button type="button" class="btn btn--ghost btn--sm" data-plan-cut="${list}.${i}" aria-label="הסרה" title="הסרה">×</button>`;
+  const floorCard = (f, title) => `<section class="card set"><h3>${title}</h3>${plan().rows.map((r, i) => r.f !== f ? '' : `<div class="planrow f">${pin(`rows.${i}.t`, 'איזה משטח', r.t, 1)}${pin(`rows.${i}.n`, 'משטחים', r.n)}${pin(`rows.${i}.c`, 'קרטונים', r.c)}${cut('rows', i)}</div>`).join('')}
     <button type="button" class="btn btn--ghost btn--sm" data-plan-add="${f}">${h.icon('plus')}<span>עוד סוג משטח</span></button><p data-floor="${f}">${floorSum(f)}</p></section>`;
   const floorSum = f => { const [n, c] = sums(f); return `סה״כ בקומה: <b>${fmt(n)}</b> משטחים, <b>${fmt(c)}</b> קרטונים`; };
   const planCards = () => { const p = plan(); return `${floorCard('d', 'קומה תחתונה')}${floorCard('u', 'קומה עליונה')}
-    <section class="card set"><h3>מי ממלא את המכולה</h3>${p.who.map((w, i) => `<div class="planrow f"><div class="r2">${pin(`who.${i}.t`, 'לקוח', w.t, 1)}${pin(`who.${i}.c`, 'קרטונים', w.c)}</div>${cut('who', i)}</div>`).join('')}<button type="button" class="btn btn--ghost btn--sm" data-plan-add="who">${h.icon('plus')}<span>עוד לקוח</span></button></section>
+    <section class="card set"><h3>מי ממלא את המכולה</h3>${p.who.map((w, i) => `<div class="planrow planrow--who f">${pin(`who.${i}.t`, 'לקוח', w.t, 1)}${pin(`who.${i}.c`, 'קרטונים', w.c)}${cut('who', i)}</div>`).join('')}<button type="button" class="btn btn--ghost btn--sm" data-plan-add="who">${h.icon('plus')}<span>עוד לקוח</span></button></section>
     <section class="card set"><h3>בדיקת אורך, במטרים</h3><div class="f"><div class="r3">${pin('len', 'מכולה', p.len)}${pin('a', 'משטח רגיל', p.a)}${pin('b', 'משטח ארוך', p.b)}</div></div><div data-len>${lenText()}</div></section>`; };
   function lenText() {
     const p = plan(), L = num(p.len), one = (v, t) => { const x = num(v); if (!L || !x) return ''; const n = Math.floor(L / x + 1e-9); return `<p>${t}: נכנסים <b>${n}</b> בשורה, ונשארים <b><bdi dir="ltr">${(L - n * x).toFixed(2)}</bdi></b> מטר</p>`; };
@@ -77,7 +77,7 @@
   }
   App.view('container', () => {
     const s = st(), C = size();
-    return `${h.top('כמה נכנס במכולה', '', '#/more')}
+    return `${h.top('כמה נכנס במכולה', '', '#/more')}<div class="boxpage">
       ${s.mode === 'plan' ? '' : `<section class="card set"><h3>איזו מכולה</h3>${pills('boxtype', Object.entries(BOX).map(([k, v]) => [k, v[0]]), s.type)}
         ${s.type === 'my' ? `<div class="f"><div class="r3">${inp('cl', 'אורך', s.cl)}${inp('cw', 'רוחב', s.cw)}${inp('ch', 'גובה', s.ch)}</div></div>` : `<p class="muted">מידות פנים מקובלות: ${C.join(' × ')} ס״מ. אצל חברת השילוח זה יכול להיות מעט שונה.</p>`}</section>`}
       <section class="card set"><h3>איך מעמיסים</h3>${pills('boxmode', [['free', 'קרטונים בלי משטחים'], ['pal', 'על משטחים'], ['plan', 'תכנון בשתי קומות']], s.mode)}
@@ -85,8 +85,8 @@
           <div class="f"><label class="switch">אפשר להשכיב את הקרטון על הצד<input type="checkbox" name="boxside" ${s.side ? 'checked' : ''}></label></div>`
     : s.mode === 'plan' ? '' : `<div class="f"><div class="r2">${inp('pn', 'משטחים במכולה', pallets())}${inp('pc', 'קרטונים על משטח', s.pc)}</div></div>`}
         <div class="f"><div class="r2">${inp('per', 'לולבים בקרטון', s.per)}</div></div></section>
-      <section class="card set boxres"><h3>מה נכנס</h3><div data-fit aria-live="polite">${result()}</div></section>
-      ${s.mode === 'plan' ? `<section class="card set"><h3>ציור המכולה</h3><div data-map>${drawing()}</div></section>${planCards()}` : ''}`;
+      <section class="card set boxres${s.mode === 'plan' ? '' : ' boxwide'}"><h3>מה נכנס</h3><div data-fit aria-live="polite">${result()}</div></section>
+      ${s.mode === 'plan' ? `<section class="card set boxwide"><h3>ציור המכולה</h3><div data-map>${drawing()}</div></section>${planCards()}` : ''}</div>`;
   });
   const keep = () => { clearTimeout(saving); saving = setTimeout(() => { saving = 0; h.saveSettings({ container: S }).catch(() => h.toast('המידות לא נשמרו. נסה שוב')); }, 900); };
   document.addEventListener('input', e => {

@@ -91,7 +91,7 @@
   const lineText = l => [num(l.c) ? `${fmt(num(l.c))} קרטונים` : '', num(l.u) ? `${fmt(num(l.u))} יחידות` : ''].filter(Boolean).join(' + ');
   App.linesText = ls => (ls || []).map(l => l.x ? `${l.x}: ${fmt(unitsOf(l))}` : `${gradeName(l.g)}: ${lineText(l)} (${fmt(unitsOf(l))})`).join(' | ');
   const nextNumber = () => 'הזמנה ' + (Math.max(100, ...rows('orders').map(o => +(String(o.number).match(/\d+/) || [0])[0])) + 1);
-  App.kit = { mineLink: () => `${linkOf('')}#mine`, stock, unitsOf: lulavOf, lineName, noPack, gradeName, gradeNo, lackSum, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
+  App.kit = { lackOf, debts, debtTotals, balances, mineLink: () => `${linkOf('')}#mine`, stock, unitsOf: lulavOf, lineName, noPack, gradeName, gradeNo, lackSum, customerName: o => customerName(o), orderOf: id => (h.role === 'packer' && h.live ? rows('packlist') : rows('orders')).find(o => o.id === id) };
   const isShabbat = d => d && new Date(d + 'T12:00').getDay() === 6;
 
   // ---------- שתי שפות ----------

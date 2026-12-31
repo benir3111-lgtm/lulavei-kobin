@@ -164,6 +164,7 @@ window.BLUEPRINT = {
     { href: '#/settings', icon: 'settings', label: 'הגדרות', key: 'settings', wide: true }
   ],
   more: [
+    { view: 'agent', label: 'הסוכן', icon: 'check', sub: 'מה צריך טיפול בכל העסק, שאלות ותזכורות' },
     { view: 'notes', label: 'הערות', icon: 'chat', sub: '' },
     { view: 'returns', label: 'חזרות והתייבשות', icon: 'box', sub: 'מה חזר מהמיון ומלקוחות, ולאיזה ספק להחזיר' },
     { view: 'plots', label: 'חלקות וצפי קטיף', icon: 'structure', sub: 'כמה יצא בכל סבב בשנים קודמות, וכמה אפשר להוציא' },
@@ -187,6 +188,7 @@ window.BLUEPRINT = {
     upcoming: { table: 'orders', field: 'ship', days: 7 }
   },
   automations: [
+    { label: 'הסוכן עובר על כל העסק ומציג מה דחוף, ומכין את הפעולה הבאה לאישור', status: 'פעיל' },
     { label: 'הזמנה של סוחר נכנסת לבד למערכת, בשלב "חדשה"', status: 'פעיל' },
     { label: 'הסוחר מקבל מייל מסודר כשההזמנה נרשמת, ועוד אחד כשהיא מאושרת', status: 'פעיל' },
     { label: 'המלאי יורד לבד לפי ההזמנות, עם התראה כשרמה עומדת להיגמר', status: 'פעיל' },

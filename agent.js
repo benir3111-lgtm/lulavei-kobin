@@ -30,7 +30,7 @@
     ${a.list?.length ? `<ul>${a.list.map(x => `<li>${x.href ? `<a href="${esc(x.href)}">` : '<span>'}<b>${esc(x.a)}</b>${x.b ? `<small>${esc(x.b)}</small>` : ''}${x.href ? '</a>' : '</span>'}</li>`).join('')}</ul>` : ''}
     ${!a.act && (a.links?.length || a.wa) ? `<div class="agt__b">${(a.links || []).map(x => `<a class="btn btn--ghost btn--sm" href="${esc(x.href)}"><span>${esc(x.label)}</span></a>`).join('')}${a.wa ? waBtn(a.wa, a.waText) : ''}</div>` : ''}</div>`; };
 
-  App.view('agent', () => {
+  const screen = () => {
     if (h.role === 'packer') return h.top('הסוכן');
     const list = A.all(), open = list.filter(t => !t.off), off = list.filter(t => t.off), hot = open.filter(t => !t.level).length, main = open.filter(t => t.level < 3).length, minor = open.length - main, d = A.today(), old = A.silent(), suk = A.sukkot(), owe = kit.debtTotals(), week = A.going(0, 6);
     const next = rows('agent_notes').filter(n => !n.done && A.ymd(n.date) > d).sort((a, b) => a.date.localeCompare(b.date));
@@ -45,7 +45,7 @@
         ${oldOpen ? `<div class="agt__list">${(wide.has('old') ? old : old.slice(0, 12)).map(x => `<article class="card set agt__t l3"><div><b>${esc(x.c.name)}</b><small>${esc([`ב־${x.y} לקח ${fmt(x.n)}`, x.c.city, !x.wa && 'אין טלפון בכרטיס'].filter(Boolean).join(' · '))}</small></div><div class="agt__b">${x.wa ? waBtn(x.wa) : `<a class="btn btn--ghost btn--sm" href="#/t/customers/${esc(x.c.id)}/edit"><span>להוסיף טלפון</span></a>`}<a class="btn btn--ghost btn--sm" href="${esc(x.href)}"><span>הזמנה חדשה</span></a></div></article>`).join('')}</div>${old.length > 12 && !wide.has('old') ? `<button type="button" class="btn btn--ghost agt__more" data-agt="wide" data-g="old"><span>עוד ${old.length - 12}</span></button>` : ''}` : ''}</section>` : ''}
       ${next.length ? `<section class="section"><div class="section__head"><h2>תזכורות לימים הבאים</h2></div><div class="card agt__rows">${next.map(n => `<div><span><b>${esc(n.text)}</b><small>${esc(A.day(A.ymd(n.date)))}</small></span><button type="button" class="btn btn--ghost btn--sm" data-agt="done" data-id="${esc(n.id)}"><span>הסרה</span></button></div>`).join('')}</div></section>` : ''}
       ${off.length ? `<section class="section"><button type="button" class="card agt__fold" data-agt="offs" aria-expanded="${offOpen}"><span><b>מה שנדחה</b><small>${off.length === 1 ? 'דבר אחד' : `${off.length} דברים`}</small></span><i>${offOpen ? 'סגירה' : 'פתיחה'}</i></button>${offOpen ? `<div class="card agt__rows">${off.map(t => `<div data-key="${esc(t.key)}"><span><b>${esc(t.title)}</b><small>${t.off === NEVER ? 'סומן שלא צריך' : `יחזור ב${esc(A.day(t.off))}`}</small></span><button type="button" class="btn btn--ghost btn--sm" data-agt="back"><span>להחזיר</span></button></div>`).join('')}</div>` : ''}</section>` : ''}</div>`;
-  });
+  };
 
   // ---------- פעולות ----------
   const mark = (key, until) => { const m = rows('agent_marks').filter(x => x.key === key).sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0]; return h.save('agent_marks', { ...(m || {}), key, until }); };
@@ -85,5 +85,9 @@
 
   // ---------- בראש דף הבית ----------
   const top = App.homeTop;
-  App.homeTop = () => { const l = A.all().filter(t => !t.off && t.level < 3), hot = l.some(t => !t.level); return `<a class="agt-home" href="#/x/agent"><span><b>הסוכן</b><small>${l.length ? `${esc(l[0].title)}${l.length > 1 ? `, ועוד ${l.length - 1}` : ''}` : 'הכל מטופל'}</small></span><i class="${hot ? 'hot' : ''}">${l.length || icon('check')}</i></a>${top ? top() : ''}`; };
+  const homeCard = () => { const l = A.all().filter(t => !t.off && t.level < 3), hot = l.some(t => !t.level); return `<a class="agt-home" href="#/x/agent"><span><b>הסוכן</b><small>${l.length ? `${esc(l[0].title)}${l.length > 1 ? `, ועוד ${l.length - 1}` : ''}` : 'הכל מטופל'}</small></span><i class="${hot ? 'hot' : ''}">${l.length || icon('check')}</i></a>`; };
+  // תקלה בסוכן, או קובץ ישן שנשאר בדפדפן אחרי עדכון, אף פעם לא עוצרת את המערכת
+  const safe = (f, instead) => { try { return f(); } catch (e) { console.warn('agent', e); return instead(); } };
+  App.homeTop = () => safe(homeCard, () => '') + (top ? top() : '');
+  App.view('agent', () => safe(screen, () => `${h.top('הסוכן', '', '#/')}<div class="empty"><b>המערכת מתעדכנת</b>סגור ופתח אותה שוב בעוד כמה דקות.</div>`));
 })();

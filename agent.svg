@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs><clipPath id="c"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+  <circle cx="100" cy="100" r="100" fill="#fff"/>
+  <g clip-path="url(#c)">
+    <rect width="200" height="200" fill="#EDCE46"/>
+    <!-- לולב מאחורי הכתף -->
+    <g transform="rotate(14 166 120)">
+      <path d="M166 30c8 26 9 74 5 150h-10c-4-76-3-124 5-150z" fill="#2E8B4A"/>
+      <path d="M166 34v146" stroke="#176634" stroke-width="2.5"/>
+    </g>
+    <!-- גוף -->
+    <path d="M22 204c2-36 24-50 56-55h44c32 5 54 19 56 55z" fill="#176634"/>
+    <path d="M76 148l24 36 24-36-10-8H86z" fill="#fff"/>
+    <path d="M76 147l-10 8 20 28 14-1zM124 147l10 8-20 28-14-1z" fill="#0F4424"/>
+    <!-- צוואר -->
+    <path d="M84 126h32v20c0 9-7 16-16 16s-16-7-16-16z" fill="#DFA47C"/>
+    <!-- אוזניים וראש -->
+    <circle cx="61" cy="96" r="9" fill="#E8B08A"/><circle cx="139" cy="96" r="9" fill="#E8B08A"/>
+    <path d="M62 82c0-26 16-40 38-40s38 14 38 40v18c0 26-17 42-38 42s-38-16-38-42z" fill="#F2C19C"/>
+    <!-- זקן -->
+    <path d="M62 94c5 10 10 14 16 14 6-5 13-7 22-7s16 2 22 7c6 0 11-4 16-14v10c0 30-17 50-38 50s-38-20-38-50z" fill="#4A2F20"/>
+    <path d="M85 115c9 5 21 5 30 0-1 10-7 15-15 15s-14-5-15-15z" fill="#fff"/>
+    <!-- אף, עיניים, גבות -->
+    <path d="M100 86c-1 7-4 10-3 13 2 2 5 2 7 1" fill="none" stroke="#C98A62" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="83" cy="87" r="4.6" fill="#1B1B1B"/><circle cx="117" cy="87" r="4.6" fill="#1B1B1B"/>
+    <circle cx="84.6" cy="85.4" r="1.5" fill="#fff"/><circle cx="118.600" cy="85.400" r="1.5" fill="#fff"/>
+    <path d="M74 76c5-4 12-4 16-1M110 75c5-3 12-3 16 1" fill="none" stroke="#4A2F20" stroke-width="4" stroke-linecap="round"/>
+    <!-- שיער וכיפה -->
+    <path d="M61 88c-3-30 12-50 39-50s42 20 39 50c-4-5-6-12-7-20-18 2-46 2-64 0-1 8-3 15-7 20z" fill="#4A2F20"/>
+    <path d="M66 54c6-16 18-24 34-24s28 8 34 24c-20 7-48 7-68 0z" fill="#1B1B1B"/>
+    <!-- אוזניות עם מיקרופון -->
+    <path d="M57 92c-3-44 16-66 43-66s46 22 43 66" fill="none" stroke="#0F4424" stroke-width="6" stroke-linecap="round"/>
+    <rect x="48" y="84" width="16" height="27" rx="8" fill="#0F4424"/><rect x="136" y="84" width="16" height="27" rx="8" fill="#0F4424"/>
+    <path d="M56 110c2 17 12 25 27 25" fill="none" stroke="#0F4424" stroke-width="4" stroke-linecap="round"/>
+    <rect x="80" y="130" width="15" height="9" rx="4.500" fill="#0F4424"/>
+  </g>
+</svg>
